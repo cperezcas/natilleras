@@ -23,3 +23,7 @@
    vías (`fusionarNatillera`: base, local, remoto) por registro, sin perder datos. Sin cuentas de usuario: quien
    tiene el enlace tiene el acceso. La lógica del servidor (`server/compartidas.ts`) no depende de Vercel y se
    prueba con un almacén en memoria. El respaldo JSON sigue funcionando igual y no incluye las claves de compartir.
+   Compatibilidad entre versiones: cliente y servidor validan con Zod pero conservan el objeto original, de modo que una
+   pestaña con una versión anterior no borra campos que no conoce; además la app consulta `/version.json` y avisa
+   cuando hay una versión nueva. En el diálogo Compartir se muestra un código de 6 caracteres (huella) del contenido para
+   comprobar que dos personas ven los mismos datos.

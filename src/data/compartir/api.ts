@@ -11,9 +11,15 @@ export type Resultado<T> =
 const q = (id: string) => `${URL_API}?id=${encodeURIComponent(id)}`
 const auth = (clave: string) => ({ authorization: `Bearer ${clave}` })
 
+/**
+ * Valida lo recibido pero devuelve el objeto original: si otra persona usa una versión más nueva
+ * de la app con campos que esta versión no conoce, no se descartan (si se descartaran, al guardar
+ * esta versión los borraría de la nube para todos).
+ */
 function natilleraValida(datos: unknown): Natillera | null {
-  const r = natilleraSchema.safeParse(datos)
-  return r.success ? (r.data as unknown as Natillera) : null
+  if (!natilleraSchema.safeParse(datos).success) return null
+  const n = datos as Record<string, unknown>
+  return { ...n, rifas: n.rifas ?? [] } as unknown as Natillera
 }
 
 async function pedir(url: string, init: RequestInit): Promise<Response | null> {

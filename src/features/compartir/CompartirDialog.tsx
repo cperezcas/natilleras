@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Check, Copy, Eye, Link2, MessageCircle, Pencil, Share2 } from 'lucide-react'
-import { compartirNatillera, dejarDeCompartir } from '@/data/compartir/sincronizar'
-import { useCompartida, useEstadoSync } from '@/data/compartir/estado'
+import { Check, Copy, Eye, Link2, MessageCircle, Pencil, RefreshCw, Share2 } from 'lucide-react'
+import { compartirNatillera, dejarDeCompartir, sincronizar } from '@/data/compartir/sincronizar'
+import { huella } from '@/data/compartir/fusionar'
+import { useCompartida, useCompartidas, useEstadoSync } from '@/data/compartir/estado'
 import type { Natillera } from '@/domain/types'
 import { Button } from '@/ui/Button'
 import { ConfirmDialog, Dialog } from '@/ui/Dialog'
@@ -87,6 +88,7 @@ export function CompartirDialog({
   onClose: () => void
 }) {
   const c = useCompartida(natillera.id)
+  const ultima = useCompartidas((s) => s.ultima[natillera.id])
   const [trabajando, setTrabajando] = useState(false)
   const [confirmar, setConfirmar] = useState(false)
   const [error, setError] = useState<string>()
@@ -177,6 +179,31 @@ export function CompartirDialog({
               </Callout>
             )}
             {error && <Callout tone="danger">{error}</Callout>}
+            <div className="rounded-xl bg-sunken p-3 text-sm text-ink-soft">
+              <p className="font-semibold text-ink">¿Ven lo mismo?</p>
+              <p className="mt-0.5">
+                Código de datos:{' '}
+                <strong className="font-mono text-base text-ink">{huella(natillera)}</strong>. Si
+                los dos ven el mismo código, tienen exactamente los mismos datos.
+              </p>
+              <p className="mt-0.5 text-ink-muted">
+                Versión de la app: {__BUILD_ID__}
+                {ultima
+                  ? ` · Última sincronización: ${new Date(ultima).toLocaleTimeString('es-CO')}`
+                  : ''}
+              </p>
+              {!c.cerrada && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="mt-2"
+                  icon={<RefreshCw size={16} aria-hidden />}
+                  onClick={() => void sincronizar(natillera.id)}
+                >
+                  Sincronizar ahora
+                </Button>
+              )}
+            </div>
             {!c.cerrada && soyEditor && (
               <>
                 <FilaEnlace

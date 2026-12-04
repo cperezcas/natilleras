@@ -89,7 +89,9 @@ function validarNatillera(
       res: error(422, `Datos inválidos (${p?.path.join('.') ?? ''}): ${p?.message ?? ''}`),
     }
   }
-  return { ok: true, natillera: r.data }
+  // Se valida con el esquema pero se guarda lo recibido: así no se pierden campos nuevos que
+  // una versión más reciente de la app ya conozca y este esquema aún no.
+  return { ok: true, natillera: datos }
 }
 
 export async function manejar(req: Request, almacen: Almacen): Promise<Response> {

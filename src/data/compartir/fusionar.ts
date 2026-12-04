@@ -30,6 +30,20 @@ function canonico(v: unknown): unknown {
 export const iguales = (a: unknown, b: unknown): boolean =>
   JSON.stringify(canonico(a)) === JSON.stringify(canonico(b))
 
+/**
+ * Código corto (6 caracteres) que resume el contenido de una natillera. Dos personas con la misma
+ * huella ven exactamente los mismos datos: sirve para comprobar que están sincronizadas.
+ */
+export function huella(valor: unknown): string {
+  const texto = JSON.stringify(canonico(valor))
+  let h = 0x811c9dc5
+  for (let i = 0; i < texto.length; i++) {
+    h ^= texto.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return (h >>> 0).toString(36).toUpperCase().padStart(6, '0').slice(-6)
+}
+
 type Obj = Record<string, unknown>
 
 /** Por campo: si lo local no cambió respecto de la base, se toma el remoto; si cambió, el local. */

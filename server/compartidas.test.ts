@@ -121,6 +121,21 @@ describe('API de natilleras compartidas', () => {
     expect(cuerpo.etag).not.toBe(etag)
   })
 
+  it('conserva campos que este servidor no conoce (versiones nuevas de la app)', async () => {
+    const conExtra = {
+      ...natillera(),
+      premios: [
+        { id: 'p', fecha: '2026-06-01', descripcion: 'R', valor: 1, ganadorId: 'x', campoNuevo: 7 },
+      ],
+    }
+    const r = await pedir(a, 'PUT', id, claveEditar, { natillera: conExtra, etag })
+    expect(r.status).toBe(200)
+    const leido = (await (await pedir(a, 'GET', id, claveVer)).json()) as {
+      natillera: { premios: Array<Record<string, unknown>> }
+    }
+    expect(leido.natillera.premios[0]).toMatchObject({ ganadorId: 'x', campoNuevo: 7 })
+  })
+
   it('no permite reemplazar por otra natillera (otro id)', async () => {
     const r = await pedir(a, 'PUT', id, claveEditar, {
       natillera: { ...natillera(), id: 'otra' },

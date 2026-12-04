@@ -1,5 +1,6 @@
 import { Link, Outlet } from 'react-router-dom'
 import { Coins } from 'lucide-react'
+import { ActualizacionDisponible } from './ActualizacionDisponible'
 
 export function AppShell() {
   return (
@@ -10,6 +11,7 @@ export function AppShell() {
       >
         Saltar al contenido
       </a>
+      <ActualizacionDisponible />
       <Outlet />
     </div>
   )

@@ -184,6 +184,10 @@ function programarGuardado(id: Id): void {
 const todas = (): Id[] => Object.keys(useCompartidas.getState().compartidas)
 const sincronizarTodas = () => todas().forEach((id) => void sincronizar(id))
 
+/** Sincroniza todas las natilleras compartidas y espera a que termine (p. ej. antes de recargar la app). */
+export const sincronizarTodasYEsperar = (): Promise<unknown> =>
+  Promise.all(todas().map((id) => sincronizar(id)))
+
 /** Activa la sincronización automática. Idempotente; devuelve una función para detenerla. */
 export function iniciarSincronizacion(): () => void {
   if (iniciada) return () => {}
