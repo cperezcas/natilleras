@@ -1,0 +1,168 @@
+import { resumirAportes } from './aportes'
+import { calcularPrestamo } from './loans'
+import { todayIso } from './dates'
+import { formatCOP } from './money'
+import type {
+  Liquidacion,
+  LiquidacionSocio,
+  LiquidacionTotales,
+  Natillera,
+  ResumenPrestamo,
+} from './types'
+
+/**
+ * Liquidación de una natillera. Replica, paso a paso, el Excel "NATILLERA ESTRADA":
+ *
+ *  1. Aportes a liquidar = aportes − deducción de rifas no pagadas − multas no pagadas.
+ *  2. Multas generadas se reparten por partes iguales entre quienes participan en multas.
+ *  3. Fondo de rifas = rifas pagadas − premios entregados; se reparte en partes iguales.
+ *  4. Intereses causados de todos los préstamos se reparten en proporción al aporte
+ *     (factor = intereses / aportes de quienes participan en intereses).
+ *  5. Subtotal = aportes a liquidar + multas + rifas + intereses.
+ *  6. A pagar = subtotal − deuda de préstamos − ajustes − 4x1000 − cuota de manejo.
+ */
+export function liquidar(natillera: Natillera, hoy: string = todayIso()): Liquidacion {
+  const { config } = natillera
+  const advertencias: string[] = []
+
+  const base = natillera.miembros.map((m) => {
+    const ap = resumirAportes(m.id, natillera.aportes, config)
+    const prestamos: ResumenPrestamo[] = natillera.prestamos
+      .filter((p) => p.miembroId === m.id)
+      .map((p) => calcularPrestamo(p, config.fechaCorte))
+    const rifasEsperadas = config.periodos
+    const deduccionRifas = Math.max(0, (rifasEsperadas - ap.rifasPagadas) * config.valorRifa)
+    const deduccionMultas = ap.multasPendientes
+    const aporteALiquidar = Math.max(0, ap.totalAportado - deduccionRifas - deduccionMultas)
+    return { m, ap, prestamos, deduccionRifas, deduccionMultas, aporteALiquidar }
+  })
+
+  // --- Totales de ingresos a distribuir -------------------------------------------
+  const totalAportado = base.reduce((s, b) => s + b.ap.totalAportado, 0)
+  const ingresoRifas = base.reduce((s, b) => s + b.ap.rifasPagadas * config.valorRifa, 0)
+  const premiosRifas = natillera.premios.reduce((s, p) => s + p.valor, 0)
+  const fondoRifas = Math.max(0, ingresoRifas - premiosRifas)
+  const multasGeneradas = base.reduce((s, b) => s + b.ap.multasGeneradas, 0)
+  const interesesCausados = base.reduce(
+    (s, b) => s + b.prestamos.reduce((t, p) => t + p.interesesCausados, 0),
+    0,
+  )
+
+  const partMultas = base.filter((b) => b.m.participaMultas).length
+  const partRifas = base.filter((b) => b.m.participaRifas).length
+  const aportesBaseIntereses = base
+    .filter((b) => b.m.participaIntereses)
+    .reduce((s, b) => s + b.ap.totalAportado, 0)
+  const factorIntereses = aportesBaseIntereses > 0 ? interesesCausados / aportesBaseIntereses : 0
+
+  if (premiosRifas > ingresoRifas) {
+    advertencias.push('Los premios de rifa entregados superan lo recaudado en rifas.')
+  }
+  if (partMultas === 0 && multasGeneradas > 0) {
+    advertencias.push('Hay multas generadas pero ningún socio participa en su reparto.')
+  }
+  if (partRifas === 0 && fondoRifas > 0) {
+    advertencias.push('Hay fondo de rifas pero ningún socio participa en su reparto.')
+  }
+  if (aportesBaseIntereses === 0 && interesesCausados > 0) {
+    advertencias.push(
+      'Hay intereses causados pero ningún socio con aportes participa en su reparto.',
+    )
+  }
+
+  // --- Liquidación por socio -----------------------------------------------------
+  const socios: LiquidacionSocio[] = base.map((b, i) => {
+    const { m, ap, prestamos } = b
+    const rendimientoMultas =
+      m.participaMultas && partMultas > 0 ? Math.round(multasGeneradas / partMultas) : 0
+    const rendimientoRifas =
+      m.participaRifas && partRifas > 0 ? Math.round(fondoRifas / partRifas) : 0
+    const rendimientoIntereses = m.participaIntereses
+      ? Math.round(ap.totalAportado * factorIntereses)
+      : 0
+    const subtotal = Math.round(
+      b.aporteALiquidar + rendimientoMultas + rendimientoRifas + rendimientoIntereses,
+    )
+    const deudaPrestamos = prestamos.reduce((s, p) => s + p.deuda, 0)
+    const ajustes = natillera.ajustes.filter((a) => a.miembroId === m.id)
+    const ajustesDescuento = ajustes
+      .filter((a) => a.tipo === 'descuento')
+      .reduce((s, a) => s + a.valor, 0)
+    const ajustesBonificacion = ajustes
+      .filter((a) => a.tipo === 'bonificacion')
+      .reduce((s, a) => s + a.valor, 0)
+    const gmf = Math.round(subtotal * config.gmf)
+    const cuotaManejo = config.cuotaManejo
+    const totalDeducciones = deudaPrestamos + ajustesDescuento + gmf + cuotaManejo
+    const totalAPagar = subtotal + ajustesBonificacion - totalDeducciones
+
+    if (totalAPagar < 0) {
+      advertencias.push(
+        `${m.nombre} queda con saldo a cargo por ${formatCOP(Math.abs(totalAPagar))}.`,
+      )
+    }
+    return {
+      numero: i + 1,
+      miembroId: m.id,
+      nombre: m.nombre,
+      documento: m.documento,
+      telefono: m.telefono,
+      email: m.email,
+      cuota: m.cuota,
+      mesesPagados: ap.mesesPagados,
+      totalAportado: ap.totalAportado,
+      rifasPagadas: ap.rifasPagadas,
+      ingresoRifasPagadas: ap.rifasPagadas * config.valorRifa,
+      deduccionRifas: b.deduccionRifas,
+      multasGeneradas: ap.multasGeneradas,
+      deduccionMultas: b.deduccionMultas,
+      aporteALiquidar: b.aporteALiquidar,
+      participaMultas: m.participaMultas,
+      participaRifas: m.participaRifas,
+      participaIntereses: m.participaIntereses,
+      rendimientoMultas,
+      rendimientoRifas,
+      rendimientoIntereses,
+      subtotal,
+      deudaPrestamos,
+      ajustesDescuento,
+      ajustesBonificacion,
+      gmf,
+      cuotaManejo,
+      totalDeducciones,
+      totalAPagar,
+      aportesDetalle: ap.detalle,
+      prestamos,
+      ajustes,
+    }
+  })
+
+  const distribuido = socios.reduce(
+    (s, x) => s + x.rendimientoMultas + x.rendimientoRifas + x.rendimientoIntereses,
+    0,
+  )
+  const distribuible =
+    (partMultas > 0 ? multasGeneradas : 0) +
+    (partRifas > 0 ? fondoRifas : 0) +
+    (aportesBaseIntereses > 0 ? interesesCausados : 0)
+
+  const totales: LiquidacionTotales = {
+    totalAportado,
+    ingresoRifas,
+    premiosRifas,
+    fondoRifas,
+    participantesRifas: partRifas,
+    multasGeneradas,
+    participantesMultas: partMultas,
+    interesesCausados,
+    aportesBaseIntereses,
+    factorIntereses,
+    deudaPrestamos: socios.reduce((s, x) => s + x.deudaPrestamos, 0),
+    subtotal: socios.reduce((s, x) => s + x.subtotal, 0),
+    totalDeducciones: socios.reduce((s, x) => s + x.totalDeducciones, 0),
+    totalAPagar: socios.reduce((s, x) => s + x.totalAPagar, 0),
+    diferenciaRedondeo: distribuido - distribuible,
+  }
+
+  return { fecha: hoy, fechaCorte: config.fechaCorte, totales, socios, advertencias }
+}

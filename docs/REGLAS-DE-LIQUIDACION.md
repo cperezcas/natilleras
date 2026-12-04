@@ -1,0 +1,38 @@
+# Reglas de liquidación
+
+Réplica exacta del Excel "NATILLERA ESTRADA - CORREGIDA" (hojas _Aportes_, _Prestamos_, _LIQUIDACION SOCIO_).
+Implementación: `src/domain/liquidacion.ts` y `src/domain/loans.ts`.
+
+## Parámetros (Configuración)
+
+Cuota sugerida · meses del ciclo (= rifas esperadas) · valor de rifa ($10.000) · multa por día ($500) ·
+interés mensual (5 %) · gravamen (0,4 % = 4 x mil) · cuota de manejo ($2.000) · fecha de corte.
+
+## Por socio
+
+1. **Aportado** = suma de aportes mensuales (Excel: cuota × meses pagados).
+2. **Deducción de rifas** = (rifas esperadas − rifas pagadas) × valor de rifa.
+3. **Deducción de multas** = multas por mora **no pagadas en efectivo** (días × valor por día).
+4. **Aporte a liquidar** = max(0, aportado − deducción rifas − deducción multas).
+5. **Rendimiento de multas** = multas generadas ÷ socios que participan en multas.
+6. **Rendimiento de rifas** = (rifas recaudadas − premios entregados) ÷ socios que participan en rifas.
+7. **Rendimiento de intereses** = aportado × factor, con factor = intereses causados ÷ aportes de quienes participan.
+8. **Subtotal** = aporte a liquidar + rendimientos (redondeado a pesos).
+9. **Deducciones** = deuda de préstamos (capital + intereses pendientes) + descuentos manuales +
+   gravamen (subtotal × 0,4 %) + cuota de manejo. Las bonificaciones suman.
+10. **Total a pagar** = subtotal + bonificaciones − deducciones. Si es negativo, el recibo se emite como
+    _estado de cuenta_ ("saldo a cargo del socio").
+
+## Préstamos
+
+Interés simple mensual sobre el saldo de capital, meses en base 30/360 (`DAYS360` de Excel).
+Un abono a capital parte el préstamo en tramos. Con capital en cero los intereses paran en el último abono;
+con saldo corren hasta "calcular intereses hasta" o, por defecto, la fecha de corte.
+Todos los intereses causados (pagados o pendientes) se reparten; lo pendiente se descuenta al deudor.
+
+## Notas de compatibilidad con el Excel
+
+- El gravamen y la cuota de manejo se cobran aunque el saldo sea negativo (igual que el Excel).
+  Candidato a mejora: no cobrarlos cuando no hay pago.
+- La deducción de 310.000 de _Juanes_ en el Excel no tiene préstamo asociado; en el ejemplo es un ajuste manual.
+- Los redondeos son por socio, por lo que el reparto puede diferir unos pesos del total; se muestra en pantalla.
