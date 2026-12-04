@@ -86,6 +86,24 @@ export interface Premio {
   valor: number
 }
 
+/**
+ * Rifa de la natillera asociada a un mes. A cada socio que participa se le asignan
+ * `boletasPorMiembro` boletas de `valorBoleta`. Al cerrarla se registran las boletas
+ * vendidas: recaudado − premio = rendimiento, que se reparte entre los socios.
+ */
+export interface Rifa {
+  id: Id
+  nombre: string
+  /** Periodo (mes) del ciclo en que se realiza, de 1 a `config.periodos`. */
+  periodo: number
+  premio: string
+  valorPremio: number
+  boletasPorMiembro: number
+  valorBoleta: number
+  /** Boletas vendidas; `undefined` mientras la rifa no se haya cerrado. */
+  boletasVendidas?: number
+}
+
 /** Ajuste manual a la liquidación de un miembro. */
 export interface Ajuste {
   id: Id
@@ -107,6 +125,8 @@ export interface Natillera {
   aportes: Aporte[]
   prestamos: Prestamo[]
   premios: Premio[]
+  /** Rifas por mes. Puede faltar en datos guardados antes de existir la función. */
+  rifas: Rifa[]
   ajustes: Ajuste[]
   /** Foto inmutable de la liquidación, presente solo cuando `estado === 'liquidada'`. */
   liquidacion?: Liquidacion
@@ -160,7 +180,10 @@ export interface LiquidacionSocio {
   participaRifas: boolean
   participaIntereses: boolean
   rendimientoMultas: number
+  /** Total por rifas: fondo de boletas mensuales + rifas por mes. */
   rendimientoRifas: number
+  /** Parte de `rendimientoRifas` que viene de las rifas por mes. Ausente en liquidaciones antiguas. */
+  rendimientoRifasEventos?: number
   rendimientoIntereses: number
   /** Aporte a liquidar + rendimientos. */
   subtotal: number
@@ -183,6 +206,8 @@ export interface LiquidacionTotales {
   premiosRifas: number
   fondoRifas: number
   participantesRifas: number
+  /** Rendimiento neto (recaudado − premios) de las rifas por mes cerradas. */
+  rendimientoRifasEventos?: number
   multasGeneradas: number
   participantesMultas: number
   interesesCausados: number
@@ -204,4 +229,20 @@ export interface Liquidacion {
   socios: LiquidacionSocio[]
   /** Advertencias de consistencia detectadas al liquidar. */
   advertencias: string[]
+  /** Rifas por mes cerradas, para detallarlas en los recibos. Ausente en liquidaciones antiguas. */
+  rifas?: DetalleRifaLiquidada[]
+}
+
+export interface DetalleRifaLiquidada {
+  rifaId: Id
+  nombre: string
+  periodo: number
+  premio: string
+  valorPremio: number
+  boletasVendidas: number
+  valorBoleta: number
+  recaudado: number
+  rendimiento: number
+  /** Lo que le corresponde a cada socio participante. */
+  porSocio: number
 }

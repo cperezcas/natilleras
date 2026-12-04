@@ -209,6 +209,7 @@ export function crearNatilleraEjemplo(): Natillera {
     miembros,
     aportes,
     prestamos,
+    rifas: [],
     premios: [
       {
         id: 'demo-premio-1',

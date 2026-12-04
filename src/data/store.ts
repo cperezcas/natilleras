@@ -14,7 +14,32 @@ import type {
   PagoPrestamo,
   Premio,
   Prestamo,
+  Rifa,
 } from '@/domain/types'
+
+export const CLAVE_DATOS = 'natilleras:datos'
+/** v2: se agregan las rifas por mes. */
+export const VERSION_DATOS = 2
+
+/**
+ * Lleva datos guardados por versiones anteriores al formato actual SIN eliminar nada:
+ * solo agrega lo que falta. Función pura, cubierta por tests.
+ */
+export function migrarEstado(persisted: unknown): Estado {
+  const lista = (persisted as { natilleras?: Natillera[] } | null)?.natilleras
+  if (!Array.isArray(lista)) return { natilleras: [] }
+  return { natilleras: lista.map((n) => ({ ...n, rifas: n.rifas ?? [] })) }
+}
+
+/** Copia intacta de lo guardado antes de migrar, por si algo saliera mal. */
+function respaldarAntesDeMigrar(versionAnterior: number): void {
+  try {
+    const original = localStorage.getItem(CLAVE_DATOS)
+    if (original) localStorage.setItem(`${CLAVE_DATOS}:respaldo-v${versionAnterior}`, original)
+  } catch {
+    /* sin espacio o sin acceso: no bloquear la migración */
+  }
+}
 
 export const newId = (): Id => crypto.randomUUID()
 
@@ -86,6 +111,11 @@ interface Acciones {
 
   agregarPremio: (id: Id, premio: Omit<Premio, 'id'>) => void
   eliminarPremio: (id: Id, premioId: Id) => void
+  agregarRifa: (id: Id, rifa: Omit<Rifa, 'id' | 'boletasVendidas'>) => Id
+  actualizarRifa: (id: Id, rifaId: Id, cambios: Partial<Omit<Rifa, 'id'>>) => void
+  /** Registra las boletas vendidas y con ello cierra la rifa; `undefined` la reabre. */
+  registrarVentaRifa: (id: Id, rifaId: Id, boletasVendidas: number | undefined) => void
+  eliminarRifa: (id: Id, rifaId: Id) => void
   agregarAjuste: (id: Id, ajuste: Omit<Ajuste, 'id'>) => void
   eliminarAjuste: (id: Id, ajusteId: Id) => void
 
@@ -119,6 +149,7 @@ export const useNatilleraStore = create<NatilleraStore>()(
             aportes: [],
             prestamos: [],
             premios: [],
+            rifas: [],
             ajustes: [],
             creadaEn: new Date().toISOString(),
           }
@@ -241,6 +272,23 @@ export const useNatilleraStore = create<NatilleraStore>()(
           mutar(id, (n) => ({ ...n, premios: [...n.premios, { ...premio, id: newId() }] })),
         eliminarPremio: (id, premioId) =>
           mutar(id, (n) => ({ ...n, premios: n.premios.filter((p) => p.id !== premioId) })),
+        agregarRifa: (id, rifa) => {
+          const nuevoId = newId()
+          mutar(id, (n) => ({ ...n, rifas: [...(n.rifas ?? []), { ...rifa, id: nuevoId }] }))
+          return nuevoId
+        },
+        actualizarRifa: (id, rifaId, cambios) =>
+          mutar(id, (n) => ({
+            ...n,
+            rifas: (n.rifas ?? []).map((r) => (r.id === rifaId ? { ...r, ...cambios } : r)),
+          })),
+        registrarVentaRifa: (id, rifaId, boletasVendidas) =>
+          mutar(id, (n) => ({
+            ...n,
+            rifas: (n.rifas ?? []).map((r) => (r.id === rifaId ? { ...r, boletasVendidas } : r)),
+          })),
+        eliminarRifa: (id, rifaId) =>
+          mutar(id, (n) => ({ ...n, rifas: (n.rifas ?? []).filter((r) => r.id !== rifaId) })),
         agregarAjuste: (id, ajuste) =>
           mutar(id, (n) => ({ ...n, ajustes: [...n.ajustes, { ...ajuste, id: newId() }] })),
         eliminarAjuste: (id, ajusteId) =>
@@ -258,10 +306,14 @@ export const useNatilleraStore = create<NatilleraStore>()(
       }
     },
     {
-      name: 'natilleras:datos',
-      version: 1,
+      name: CLAVE_DATOS,
+      version: VERSION_DATOS,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({ natilleras: s.natilleras }),
+      migrate: (persisted, version) => {
+        respaldarAntesDeMigrar(version)
+        return migrarEstado(persisted)
+      },
     },
   ),
 )

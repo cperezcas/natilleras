@@ -11,3 +11,7 @@
 6. **Validación en el borde**: los respaldos JSON se validan con Zod; los formularios validan en línea.
 7. **Accesibilidad**: `<dialog>` nativo (foco y Esc), etiquetas visibles, `aria-describedby`, foco visible,
    objetivos ≥ 44 px, `prefers-reduced-motion`, estados que no dependen solo del color.
+8. **Datos existentes primero** (v2, rifas por mes): los datos se guardan versionados y la migración
+   (`migrarEstado`) solo _agrega_ lo que falta, nunca elimina ni transforma. Antes de migrar se guarda una copia intacta en
+   `localStorage` (`natilleras:datos:respaldo-v<N>`). Los campos nuevos de las liquidaciones congeladas son opcionales, y los
+   respaldos JSON anteriores siguen importándose. Cualquier cambio futuro de modelo debe seguir esta regla y añadir su test.

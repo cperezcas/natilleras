@@ -1,4 +1,4 @@
-import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { ToastProvider } from '@/ui/Toast'
 import { AppShell } from '@/features/layout/AppShell'
 import { NatilleraLayout } from '@/features/layout/NatilleraLayout'
@@ -7,7 +7,7 @@ import { ResumenPage } from '@/features/resumen/ResumenPage'
 import { MiembrosPage } from '@/features/miembros/MiembrosPage'
 import { AportesPage } from '@/features/aportes/AportesPage'
 import { PrestamosPage } from '@/features/prestamos/PrestamosPage'
-import { AjustesPage } from '@/features/ajustes/AjustesPage'
+import { RifasPage } from '@/features/rifas/RifasPage'
 import { LiquidacionPage } from '@/features/liquidacion/LiquidacionPage'
 import { ConfiguracionPage } from '@/features/configuracion/ConfiguracionPage'
 import { NoEncontrada } from '@/features/layout/NoEncontrada'
@@ -25,7 +25,9 @@ const router = createBrowserRouter([
           { path: 'miembros', element: <MiembrosPage /> },
           { path: 'aportes', element: <AportesPage /> },
           { path: 'prestamos', element: <PrestamosPage /> },
-          { path: 'ajustes', element: <AjustesPage /> },
+          { path: 'rifas', element: <RifasPage /> },
+          // Ruta anterior ("Premios y ajustes"): se conserva para enlaces guardados.
+          { path: 'ajustes', element: <Navigate to="../rifas" replace relative="path" /> },
           { path: 'liquidacion', element: <LiquidacionPage /> },
           { path: 'configuracion', element: <ConfiguracionPage /> },
         ],

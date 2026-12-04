@@ -2,12 +2,12 @@ import { NavLink, Outlet, useParams } from 'react-router-dom'
 import {
   Banknote,
   CalendarCheck,
-  Gift,
   HandCoins,
   LayoutDashboard,
   Lock,
   Receipt,
   Settings,
+  Ticket,
   Users,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -33,7 +33,7 @@ const ITEMS: Item[] = [
   { to: 'miembros', label: 'Miembros', icon: <Users size={20} />, movil: true },
   { to: 'aportes', label: 'Aportes', icon: <CalendarCheck size={20} />, movil: true },
   { to: 'prestamos', label: 'Préstamos', icon: <HandCoins size={20} />, movil: true },
-  { to: 'ajustes', label: 'Premios y ajustes', corto: 'Ajustes', icon: <Gift size={20} /> },
+  { to: 'rifas', label: 'Rifas y premios', corto: 'Rifas', icon: <Ticket size={20} /> },
   { to: 'liquidacion', label: 'Liquidar', icon: <Receipt size={20} />, movil: true },
   { to: 'configuracion', label: 'Configuración', corto: 'Config.', icon: <Settings size={20} /> },
 ]
@@ -102,11 +102,11 @@ export function NatilleraLayout() {
             <p className="truncate text-sm font-semibold">{natillera.nombre}</p>
             {contexto.bloqueada && <Badge tone="warn">Liquidada</Badge>}
             <NavLink
-              to={`${base}/ajustes`}
-              aria-label="Premios y ajustes"
+              to={`${base}/rifas`}
+              aria-label="Rifas y premios"
               className="flex size-11 items-center justify-center rounded-xl text-ink-soft hover:bg-sunken"
             >
-              <Gift size={20} aria-hidden />
+              <Ticket size={20} aria-hidden />
             </NavLink>
             <NavLink
               to={`${base}/configuracion`}

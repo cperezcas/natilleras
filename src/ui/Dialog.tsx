@@ -33,7 +33,14 @@ export function Dialog({
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    if (open && !el.open) el.showModal()
+    if (open && !el.open) {
+      el.showModal()
+      // `autoFocus` de React corre antes de que el <dialog> sea visible y no surte efecto:
+      // se enfoca aquí el primer campo del formulario (el cuerpo, no el botón de cerrar).
+      el.querySelector<HTMLElement>(
+        '[data-dialog-body] input:not([type=hidden]), [data-dialog-body] select, [data-dialog-body] textarea',
+      )?.focus()
+    }
     if (!open && el.open) el.close()
   }, [open])
 
@@ -71,7 +78,9 @@ export function Dialog({
               <X size={20} aria-hidden />
             </IconButton>
           </header>
-          <div className="overflow-y-auto px-5 py-4">{children}</div>
+          <div data-dialog-body className="overflow-y-auto px-5 py-4">
+            {children}
+          </div>
           {footer && (
             <footer className="flex flex-wrap justify-end gap-2 border-t border-line bg-canvas px-5 py-3">
               {footer}

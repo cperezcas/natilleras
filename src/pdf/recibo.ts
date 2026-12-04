@@ -224,9 +224,11 @@ function dibujarRecibo(
   })
   filas.push({
     concepto: 'Rendimiento por rifas',
-    detalle: socio.participaRifas
-      ? `${pesos(liq.totales.fondoRifas)} entre ${liq.totales.participantesRifas} socios`
-      : 'No participa',
+    detalle: !socio.participaRifas
+      ? 'No participa'
+      : (socio.rendimientoRifasEventos ?? 0) !== 0
+        ? `Incluye ${pesos(socio.rendimientoRifasEventos ?? 0)} de rifas por mes`
+        : `${pesos(liq.totales.fondoRifas)} entre ${liq.totales.participantesRifas} socios`,
     valor: socio.rendimientoRifas,
   })
   filas.push({
@@ -345,6 +347,53 @@ function dibujarRecibo(
       y += 6.5
     })
     y += 8
+  }
+
+  // --- Rifas por mes -----------------------------------------------------------------
+  const rifas = liq.rifas ?? []
+  if (rifas.length > 0 && socio.participaRifas) {
+    asegurar(24 + rifas.length * 6.5)
+    font('bold', 10)
+    color(VERDE)
+    doc.text('RIFAS DEL CICLO', MARGEN, y)
+    y += 3
+    fill([243, 239, 231])
+    doc.rect(MARGEN, y, CONTENIDO, 6.5, 'F')
+    font('bold', 8)
+    color(GRIS)
+    const c = [MARGEN + 3, MARGEN + 62, MARGEN + 100, MARGEN + 130, ANCHO - MARGEN - 3]
+    doc.text('RIFA', c[0]!, y + 4.5)
+    doc.text('BOLETAS VENDIDAS', c[1]!, y + 4.5)
+    doc.text('RECAUDADO', c[2]!, y + 4.5)
+    doc.text('PREMIO', c[3]!, y + 4.5)
+    doc.text('TU PARTE', c[4]!, y + 4.5, { align: 'right' })
+    y += 6.5
+    rifas.forEach((rf) => {
+      font('normal', 9)
+      color(TINTA)
+      doc.text(
+        `${rf.nombre} (${etiquetaPeriodo(rf.periodo, config.mesInicio, natillera.anio)})`,
+        c[0]!,
+        y + 4.6,
+        { maxWidth: 56 },
+      )
+      doc.text(`${rf.boletasVendidas} × ${pesos(rf.valorBoleta)}`, c[1]!, y + 4.6)
+      doc.text(pesos(rf.recaudado), c[2]!, y + 4.6)
+      doc.text(pesos(rf.valorPremio), c[3]!, y + 4.6)
+      color(rf.porSocio < 0 ? ROJO : TINTA)
+      doc.text(pesos(rf.porSocio), c[4]!, y + 4.6, { align: 'right' })
+      stroke(LINEA)
+      doc.line(MARGEN, y + 6.5, ANCHO - MARGEN, y + 6.5)
+      y += 6.5
+    })
+    font('normal', 8)
+    color(GRIS)
+    doc.text(
+      'Tu parte = (recaudado - premio) dividido entre los socios participantes.',
+      MARGEN,
+      y + 5,
+    )
+    y += 10
   }
 
   // --- Firmas ----------------------------------------------------------------------

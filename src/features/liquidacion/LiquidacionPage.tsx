@@ -236,7 +236,7 @@ export function LiquidacionPage() {
           tone="gold"
           label="Deudas descontadas"
           value={formatCOP(t.deudaPrestamos)}
-          hint={`Rifas a repartir: ${formatCOP(t.fondoRifas)}`}
+          hint={`Rifas a repartir: ${formatCOP(t.fondoRifas + (t.rendimientoRifasEventos ?? 0))}`}
         />
       </section>
 

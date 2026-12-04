@@ -2,6 +2,7 @@ import { resumirAportes } from './aportes'
 import { calcularPrestamo } from './loans'
 import { todayIso } from './dates'
 import { formatCOP } from './money'
+import { resumirRifas } from './rifas'
 import type {
   Liquidacion,
   LiquidacionSocio,
@@ -16,6 +17,8 @@ import type {
  *  1. Aportes a liquidar = aportes − deducción de rifas no pagadas − multas no pagadas.
  *  2. Multas generadas se reparten por partes iguales entre quienes participan en multas.
  *  3. Fondo de rifas = rifas pagadas − premios entregados; se reparte en partes iguales.
+ *     A esto se suma el rendimiento (recaudado − premio) de cada rifa por mes cerrada,
+ *     también en partes iguales entre quienes participan en rifas.
  *  4. Intereses causados de todos los préstamos se reparten en proporción al aporte
  *     (factor = intereses / aportes de quienes participan en intereses).
  *  5. Subtotal = aportes a liquidar + multas + rifas + intereses.
@@ -42,6 +45,8 @@ export function liquidar(natillera: Natillera, hoy: string = todayIso()): Liquid
   const ingresoRifas = base.reduce((s, b) => s + b.ap.rifasPagadas * config.valorRifa, 0)
   const premiosRifas = natillera.premios.reduce((s, p) => s + p.valor, 0)
   const fondoRifas = Math.max(0, ingresoRifas - premiosRifas)
+  const rifasCerradas = resumirRifas(natillera).filter(({ r }) => r.cerrada)
+  const rendimientoRifasEventos = rifasCerradas.reduce((s, { r }) => s + r.rendimiento, 0)
   const multasGeneradas = base.reduce((s, b) => s + b.ap.multasGeneradas, 0)
   const interesesCausados = base.reduce(
     (s, b) => s + b.prestamos.reduce((t, p) => t + p.interesesCausados, 0),
@@ -61,8 +66,15 @@ export function liquidar(natillera: Natillera, hoy: string = todayIso()): Liquid
   if (partMultas === 0 && multasGeneradas > 0) {
     advertencias.push('Hay multas generadas pero ningún socio participa en su reparto.')
   }
-  if (partRifas === 0 && fondoRifas > 0) {
+  if (partRifas === 0 && (fondoRifas > 0 || rendimientoRifasEventos !== 0)) {
     advertencias.push('Hay fondo de rifas pero ningún socio participa en su reparto.')
+  }
+  for (const { rifa, r } of rifasCerradas) {
+    if (r.rendimiento < 0) {
+      advertencias.push(
+        `La rifa "${rifa.nombre}" cerró con pérdida de ${formatCOP(-r.rendimiento)}: el premio superó lo recaudado y se descuenta entre los socios.`,
+      )
+    }
   }
   if (aportesBaseIntereses === 0 && interesesCausados > 0) {
     advertencias.push(
@@ -75,8 +87,11 @@ export function liquidar(natillera: Natillera, hoy: string = todayIso()): Liquid
     const { m, ap, prestamos } = b
     const rendimientoMultas =
       m.participaMultas && partMultas > 0 ? Math.round(multasGeneradas / partMultas) : 0
-    const rendimientoRifas =
+    const rendimientoRifasMensuales =
       m.participaRifas && partRifas > 0 ? Math.round(fondoRifas / partRifas) : 0
+    const rendimientoRifasEv =
+      m.participaRifas && partRifas > 0 ? Math.round(rendimientoRifasEventos / partRifas) : 0
+    const rendimientoRifas = rendimientoRifasMensuales + rendimientoRifasEv
     const rendimientoIntereses = m.participaIntereses
       ? Math.round(ap.totalAportado * factorIntereses)
       : 0
@@ -122,6 +137,7 @@ export function liquidar(natillera: Natillera, hoy: string = todayIso()): Liquid
       participaIntereses: m.participaIntereses,
       rendimientoMultas,
       rendimientoRifas,
+      rendimientoRifasEventos: rendimientoRifasEv,
       rendimientoIntereses,
       subtotal,
       deudaPrestamos,
@@ -143,7 +159,7 @@ export function liquidar(natillera: Natillera, hoy: string = todayIso()): Liquid
   )
   const distribuible =
     (partMultas > 0 ? multasGeneradas : 0) +
-    (partRifas > 0 ? fondoRifas : 0) +
+    (partRifas > 0 ? fondoRifas + rendimientoRifasEventos : 0) +
     (aportesBaseIntereses > 0 ? interesesCausados : 0)
 
   const totales: LiquidacionTotales = {
@@ -152,6 +168,7 @@ export function liquidar(natillera: Natillera, hoy: string = todayIso()): Liquid
     premiosRifas,
     fondoRifas,
     participantesRifas: partRifas,
+    rendimientoRifasEventos,
     multasGeneradas,
     participantesMultas: partMultas,
     interesesCausados,
@@ -164,5 +181,18 @@ export function liquidar(natillera: Natillera, hoy: string = todayIso()): Liquid
     diferenciaRedondeo: distribuido - distribuible,
   }
 
-  return { fecha: hoy, fechaCorte: config.fechaCorte, totales, socios, advertencias }
+  const rifas = rifasCerradas.map(({ rifa, r }) => ({
+    rifaId: rifa.id,
+    nombre: rifa.nombre,
+    periodo: rifa.periodo,
+    premio: rifa.premio,
+    valorPremio: rifa.valorPremio,
+    boletasVendidas: r.boletasVendidas,
+    valorBoleta: rifa.valorBoleta,
+    recaudado: r.recaudado,
+    rendimiento: r.rendimiento,
+    porSocio: r.porSocio,
+  }))
+
+  return { fecha: hoy, fechaCorte: config.fechaCorte, totales, socios, advertencias, rifas }
 }

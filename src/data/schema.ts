@@ -28,6 +28,30 @@ const aporte = z.object({
   multaPagada: z.boolean(),
 })
 
+const rifa = z.object({
+  id: z.string(),
+  nombre: z.string().min(1),
+  periodo: z.number().int().min(1),
+  premio: z.string(),
+  valorPremio: entero,
+  boletasPorMiembro: entero,
+  valorBoleta: entero,
+  boletasVendidas: entero.optional(),
+})
+
+const detalleRifaLiquidada = z.object({
+  rifaId: z.string(),
+  nombre: z.string(),
+  periodo: z.number(),
+  premio: z.string(),
+  valorPremio: z.number(),
+  boletasVendidas: z.number(),
+  valorBoleta: z.number(),
+  recaudado: z.number(),
+  rendimiento: z.number(),
+  porSocio: z.number(),
+})
+
 const resumenPrestamo = z.object({
   prestamoId: z.string(),
   monto: z.number(),
@@ -71,6 +95,7 @@ const socio = z.object({
   participaIntereses: z.boolean(),
   rendimientoMultas: z.number(),
   rendimientoRifas: z.number(),
+  rendimientoRifasEventos: z.number().optional(),
   rendimientoIntereses: z.number(),
   subtotal: z.number(),
   deudaPrestamos: z.number(),
@@ -98,6 +123,7 @@ const liquidacion = z.object({
   totales: z.record(z.string(), z.number()),
   socios: z.array(socio),
   advertencias: z.array(z.string()),
+  rifas: z.array(detalleRifaLiquidada).optional(),
 })
 
 export const natilleraSchema = z.object({
@@ -135,6 +161,8 @@ export const natilleraSchema = z.object({
   premios: z.array(
     z.object({ id: z.string(), fecha: iso, descripcion: z.string(), valor: entero }),
   ),
+  // Respaldos anteriores a las rifas no la traen: se asume vacía.
+  rifas: z.array(rifa).default([]),
   ajustes: z.array(ajuste),
   liquidacion: liquidacion.optional(),
   creadaEn: z.string(),

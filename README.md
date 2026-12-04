@@ -23,7 +23,9 @@ Su liquidación coincide peso a peso con la columna "Total a Pagar" del libro (h
 3. **Aportes** → cuadrícula socio × mes. Toca una casilla: monto, rifa pagada, días de mora.
    El botón ✓✓ de cada mes marca como pagados a quienes faltan.
 4. **Préstamos** → desembolso, abonos a capital y pagos de intereses.
-5. **Premios y ajustes** → premios de rifa entregados y descuentos/bonificaciones puntuales.
+5. **Rifas y premios** → crea rifas por mes (premio, boletas por socio, valor de boleta); al final registra las boletas
+   vendidas y el rendimiento (recaudado − premio) se reparte entre los socios. Aquí también están los premios de la rifa mensual
+   y los ajustes manuales (descuentos/bonificaciones).
 6. **Liquidar** → vista previa en vivo; _Liquidar natillera_ congela los datos y habilita
    descargar o compartir el recibo de cada socio (o todos en un solo PDF). _Reabrir_ permite corregir.
 

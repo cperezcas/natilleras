@@ -15,7 +15,9 @@ interés mensual (5 %) · gravamen (0,4 % = 4 x mil) · cuota de manejo ($2.000)
 3. **Deducción de multas** = multas por mora **no pagadas en efectivo** (días × valor por día).
 4. **Aporte a liquidar** = max(0, aportado − deducción rifas − deducción multas).
 5. **Rendimiento de multas** = multas generadas ÷ socios que participan en multas.
-6. **Rendimiento de rifas** = (rifas recaudadas − premios entregados) ÷ socios que participan en rifas.
+6. **Rendimiento de rifas** = (a) fondo de la boleta mensual: (rifas recaudadas − premios entregados) ÷ socios que participan
+   en rifas, **más** (b) rifas por mes: para cada rifa cerrada, (boletas vendidas × valor de boleta − valor del premio) ÷ socios
+   que participan en rifas. Una rifa con pérdida resta a todos por igual. Las rifas sin cerrar no cuentan.
 7. **Rendimiento de intereses** = aportado × factor, con factor = intereses causados ÷ aportes de quienes participan.
 8. **Subtotal** = aporte a liquidar + rendimientos (redondeado a pesos).
 9. **Deducciones** = deuda de préstamos (capital + intereses pendientes) + descuentos manuales +
@@ -36,3 +38,11 @@ Todos los intereses causados (pagados o pendientes) se reparten; lo pendiente se
   Candidato a mejora: no cobrarlos cuando no hay pago.
 - La deducción de 310.000 de _Juanes_ en el Excel no tiene préstamo asociado; en el ejemplo es un ajuste manual.
 - Los redondeos son por socio, por lo que el reparto puede diferir unos pesos del total; se muestra en pantalla.
+
+## Rifas por mes (sección _Rifas y premios_)
+
+Cada rifa tiene nombre, mes, premio (descripción y valor), boletas por miembro y valor de boleta. Se asignan
+`participantes × boletas por miembro` boletas. Al cerrar la rifa se registra cuántas se **vendieron**; el rendimiento
+es `vendidas × valor de boleta − valor del premio` y se divide entre los socios que participan en rifas.
+Las boletas sin vender las asume la natillera (reducen el rendimiento). El recibo detalla cada rifa y "tu parte".
+Los premios de la lista "Premios de las rifas mensuales" siguen aplicándose solo al fondo de la boleta mensual.
