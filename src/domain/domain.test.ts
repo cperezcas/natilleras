@@ -93,6 +93,57 @@ describe('calcularPrestamo', () => {
   })
 })
 
+describe('calcularPrestamo — los intereses no generan intereses', () => {
+  const base: Prestamo = {
+    id: 'p',
+    miembroId: 'm',
+    fecha: '2025-01-01',
+    monto: 1_000_000,
+    tasaMensual: 0.05,
+    pagos: [],
+  }
+  const pagoCapital = { id: '1', fecha: '2025-03-01', capital: 1_000_000, intereses: 0 }
+
+  it('con el capital pagado, los intereses pendientes quedan fijos aunque pase el tiempo', () => {
+    const pronto = calcularPrestamo({ ...base, pagos: [pagoCapital] }, '2025-04-01')
+    const muchoDespues = calcularPrestamo({ ...base, pagos: [pagoCapital] }, '2030-12-01')
+    expect(pronto.interesesPendientes).toBe(100_000)
+    expect(muchoDespues.interesesPendientes).toBe(100_000)
+    expect(muchoDespues.deuda).toBe(100_000)
+    expect(muchoDespues.soloInteresesPendientes).toBe(true)
+  })
+
+  it('un pago posterior solo de intereses no mueve la fecha de cierre ni causa más intereses', () => {
+    const r = calcularPrestamo(
+      {
+        ...base,
+        pagos: [pagoCapital, { id: '2', fecha: '2025-06-01', capital: 0, intereses: 40_000 }],
+      },
+      '2025-12-01',
+    )
+    expect(r.hasta).toBe('2025-03-01')
+    expect(r.interesesCausados).toBe(100_000)
+    expect(r.interesesPendientes).toBe(60_000)
+    expect(r.deuda).toBe(60_000)
+  })
+
+  it('si debe capital, los intereses pendientes no entran en la base de cálculo', () => {
+    // 2 meses sobre 1.000.000, sin pagar nada; luego 1 mes más: el interés crece solo sobre el capital
+    const dosMeses = calcularPrestamo(base, '2025-03-01')
+    const tresMeses = calcularPrestamo(base, '2025-04-01')
+    expect(tresMeses.interesesCausados - dosMeses.interesesCausados).toBe(50_000)
+  })
+
+  it('al pagar todo, el préstamo queda saldado y sin marca de intereses pendientes', () => {
+    const r = calcularPrestamo(
+      { ...base, pagos: [{ ...pagoCapital, intereses: 100_000 }] },
+      '2025-12-01',
+    )
+    expect(r.deuda).toBe(0)
+    expect(r.soloInteresesPendientes).toBe(false)
+  })
+})
+
 describe('liquidación — regresión contra el Excel NATILLERA ESTRADA', () => {
   const natillera = crearNatilleraEjemplo()
   const liq = liquidar(natillera, '2025-12-15')

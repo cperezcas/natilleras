@@ -189,10 +189,16 @@ function DetalleDialog({
         ))}
       </dl>
       <p className="mt-2 text-sm text-ink-muted">
-        {r.cerrado ? 'Capital pagado por completo: ' : 'Intereses causados hasta '}
+        {r.cerrado ? 'Capital pagado por completo el ' : 'Intereses causados hasta '}
         {formatFechaCorta(r.hasta)} ·{' '}
         {r.mesesCausados.toLocaleString('es-CO', { maximumFractionDigits: 2 })} meses.
       </p>
+      {r.soloInteresesPendientes && (
+        <p className="mt-1 text-sm font-medium text-ink-soft">
+          Solo se deben {formatCOP(r.interesesPendientes)} de intereses. Esa cifra queda fija: no
+          genera nuevos intereses.
+        </p>
+      )}
 
       <h3 className="mt-6 mb-2 font-semibold">Pagos registrados</h3>
       {p.pagos.length === 0 ? (
@@ -414,8 +420,10 @@ export function PrestamosPage() {
                     {formatCOP(r.deuda)}
                   </td>
                   <td className={td}>
-                    {r.cerrado ? (
+                    {r.deuda <= 0 ? (
                       <Badge tone="ok">Pagado</Badge>
+                    ) : r.cerrado ? (
+                      <Badge tone="danger">Debe intereses</Badge>
                     ) : (
                       <Badge tone="warn">Activo</Badge>
                     )}
@@ -453,8 +461,9 @@ export function PrestamosPage() {
         <Callout title="¿Cómo se calculan los intereses?">
           Interés simple mensual sobre el saldo de capital, contando meses de 30 días (base 30/360),
           igual que en el Excel. Al pagar todo el capital los intereses se detienen; mientras haya
-          saldo corren hasta la fecha de corte. Los intereses causados se reparten entre los socios
-          en proporción a sus aportes.
+          saldo corren hasta la fecha de corte. Los intereses nunca generan intereses: si el socio
+          paga el capital y queda debiendo intereses, esa cifra queda fija y se descuenta al
+          liquidar. Los intereses causados se reparten entre los socios en proporción a sus aportes.
         </Callout>
       </div>
 

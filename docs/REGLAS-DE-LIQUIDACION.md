@@ -30,7 +30,10 @@ interés mensual (5 %) · gravamen (0,4 % = 4 x mil) · cuota de manejo ($2.000)
 Interés simple mensual sobre el saldo de capital, meses en base 30/360 (`DAYS360` de Excel).
 Un abono a capital parte el préstamo en tramos. Con capital en cero los intereses paran en el último abono;
 con saldo corren hasta "calcular intereses hasta" o, por defecto, la fecha de corte.
-Todos los intereses causados (pagados o pendientes) se reparten; lo pendiente se descuenta al deudor.
+**Los intereses nunca generan intereses**: se causan solo sobre el saldo de capital. Si el socio paga todo el capital y
+queda debiendo intereses, esa cifra queda fija (no crece con el tiempo) y se descuenta al liquidar; un pago posterior
+solo de intereses no cambia la fecha en que se detuvieron. Todos los intereses causados (pagados o pendientes) se reparten;
+lo pendiente se descuenta al deudor. En pantalla y en el recibo esos préstamos figuran como "Debe intereses".
 
 ## Notas de compatibilidad con el Excel
 

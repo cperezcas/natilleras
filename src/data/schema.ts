@@ -64,6 +64,7 @@ const resumenPrestamo = z.object({
   interesesPendientes: z.number(),
   deuda: z.number(),
   cerrado: z.boolean(),
+  soloInteresesPendientes: z.boolean().optional(),
 })
 
 const ajuste = z.object({

@@ -8,8 +8,12 @@ import type { IsoDate, Prestamo, ResumenPrestamo } from './types'
  * contados en base 30/360 (igual que la hoja "Prestamos" del Excel original).
  * Cada abono a capital divide el préstamo en tramos; el saldo de cada tramo
  * causa `tasaMensual × meses`. Si el capital queda en cero, los intereses se
- * detienen en la fecha del último abono; si no, corren hasta `interesHasta`
+ * detienen en la fecha de ese abono; si no, corren hasta `interesHasta`
  * o, por defecto, hasta la fecha de corte de la natillera.
+ *
+ * Los intereses NUNCA generan intereses: se causan solo sobre el saldo de capital.
+ * Si el socio paga el capital y deja intereses sin pagar, esa cifra queda fija como
+ * deuda (no crece con el tiempo) y se descuenta al liquidar.
  */
 export function calcularPrestamo(prestamo: Prestamo, fechaCorte: IsoDate): ResumenPrestamo {
   const pagos = [...prestamo.pagos].sort((a, b) => a.fecha.localeCompare(b.fecha))
@@ -18,10 +22,22 @@ export function calcularPrestamo(prestamo: Prestamo, fechaCorte: IsoDate): Resum
   const saldoCapital = prestamo.monto - capitalPagado
   const cerrado = saldoCapital <= 0
 
-  const ultimoPago = pagos.at(-1)
+  // Fecha en que el abono a capital dejó el saldo en cero. Un pago posterior solo de
+  // intereses NO mueve esta fecha: los intereses no se cobran sobre intereses.
+  let acumulado = 0
+  let fechaCierre: IsoDate | undefined
+  for (const pago of pagos) {
+    if (pago.capital <= 0) continue
+    acumulado += pago.capital
+    if (acumulado >= prestamo.monto) {
+      fechaCierre = pago.fecha
+      break
+    }
+  }
+
   const hasta: IsoDate =
-    cerrado && ultimoPago
-      ? ultimoPago.fecha
+    cerrado && fechaCierre
+      ? fechaCierre
       : prestamo.interesHasta && prestamo.interesHasta >= prestamo.fecha
         ? prestamo.interesHasta
         : fechaCorte < prestamo.fecha
@@ -50,6 +66,7 @@ export function calcularPrestamo(prestamo: Prestamo, fechaCorte: IsoDate): Resum
 
   const interesesCausados = Math.round(intereses)
   const interesesPendientes = interesesCausados - interesesPagados
+  const deuda = saldoCapital + interesesPendientes
   return {
     prestamoId: prestamo.id,
     monto: prestamo.monto,
@@ -60,7 +77,8 @@ export function calcularPrestamo(prestamo: Prestamo, fechaCorte: IsoDate): Resum
     interesesPagados,
     saldoCapital,
     interesesPendientes,
-    deuda: saldoCapital + interesesPendientes,
+    deuda,
     cerrado,
+    soloInteresesPendientes: cerrado && interesesPendientes > 0,
   }
 }

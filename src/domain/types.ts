@@ -148,7 +148,10 @@ export interface ResumenPrestamo {
   interesesPendientes: number
   /** saldoCapital + interesesPendientes. */
   deuda: number
+  /** Capital pagado por completo. */
   cerrado: boolean
+  /** Capital pagado pero aún se deben intereses (que ya no crecen). Ausente en liquidaciones antiguas. */
+  soloInteresesPendientes?: boolean
 }
 
 export interface DetalleAporteMes {

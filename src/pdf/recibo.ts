@@ -339,7 +339,11 @@ function dibujarRecibo(
       doc.text(pesos(p.monto), cols[1]!, y + 4.6)
       doc.text(pesos(p.interesesCausados), cols[2]!, y + 4.6)
       doc.text(pesos(p.capitalPagado + p.interesesPagados), cols[3]!, y + 4.6)
-      doc.text(p.cerrado ? 'Pagado' : 'Pendiente', cols[4]!, y + 4.6)
+      doc.text(
+        p.deuda <= 0 ? 'Pagado' : p.cerrado ? 'Debe intereses' : 'Pendiente',
+        cols[4]!,
+        y + 4.6,
+      )
       color(p.deuda > 0 ? ROJO : TINTA)
       doc.text(pesos(p.deuda), cols[5]!, y + 4.6, { align: 'right' })
       stroke(LINEA)
