@@ -57,7 +57,7 @@ export function resumirNatillera(n: Natillera): ResumenGeneral {
   const capitalRecuperado = res.reduce((s, r) => s + r.capitalPagado, 0)
 
   return {
-    socios: n.miembros.length,
+    socios: n.miembros.filter((m) => !m.externo).length,
     totalAportado,
     totalEsperado,
     porcentajeRecaudo: totalEsperado > 0 ? totalAportado / totalEsperado : 0,

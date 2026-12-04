@@ -41,6 +41,11 @@ export interface Miembro {
   participaMultas: boolean
   participaRifas: boolean
   participaIntereses: boolean
+  /**
+   * Persona externa: no es socio ni aporta (p. ej. a quien se le hizo un préstamo). No participa en
+   * repartos, no paga cuota de manejo ni gravamen, y los intereses de su préstamo se reparten entre los socios.
+   */
+  externo?: boolean
 }
 
 /** Registro de un aporte mensual de un miembro. */
@@ -190,6 +195,8 @@ export interface LiquidacionSocio {
   participaMultas: boolean
   participaRifas: boolean
   participaIntereses: boolean
+  /** Persona externa (sin aportes): solo figura por su préstamo. */
+  externo?: boolean
   rendimientoMultas: number
   /** Total por rifas: fondo de boletas mensuales + rifas por mes. */
   rendimientoRifas: number

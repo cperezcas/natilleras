@@ -36,7 +36,9 @@ export function liquidar(natillera: Natillera, hoy: string = todayIso()): Liquid
       .filter((p) => p.miembroId === m.id)
       .map((p) => calcularPrestamo(p, config.fechaCorte))
     const rifasEsperadas = config.periodos
-    const deduccionRifas = Math.max(0, (rifasEsperadas - ap.rifasPagadas) * config.valorRifa)
+    const deduccionRifas = m.externo
+      ? 0
+      : Math.max(0, (rifasEsperadas - ap.rifasPagadas) * config.valorRifa)
     const deduccionMultas = ap.multasPendientes
     const aporteALiquidar = Math.max(0, ap.totalAportado - deduccionRifas - deduccionMultas)
     return { m, ap, prestamos, deduccionRifas, deduccionMultas, aporteALiquidar }
@@ -112,8 +114,9 @@ export function liquidar(natillera: Natillera, hoy: string = todayIso()): Liquid
       .filter((p) => p.ganadorId === m.id && !p.entregado)
       .map((p) => ({ descripcion: p.descripcion, valor: p.valor }))
     const premiosGanados = premiosDetalle.reduce((s, p) => s + p.valor, 0)
-    const gmf = Math.round(subtotal * config.gmf)
-    const cuotaManejo = config.cuotaManejo
+    // Una persona externa no recibe pago de socio: no se le cobra gravamen ni cuota de manejo.
+    const gmf = m.externo ? 0 : Math.round(subtotal * config.gmf)
+    const cuotaManejo = m.externo ? 0 : config.cuotaManejo
     const totalDeducciones = deudaPrestamos + ajustesDescuento + gmf + cuotaManejo
     const totalAPagar = subtotal + ajustesBonificacion + premiosGanados - totalDeducciones
 
@@ -141,6 +144,7 @@ export function liquidar(natillera: Natillera, hoy: string = todayIso()): Liquid
       participaMultas: m.participaMultas,
       participaRifas: m.participaRifas,
       participaIntereses: m.participaIntereses,
+      externo: m.externo ?? false,
       rendimientoMultas,
       rendimientoRifas,
       rendimientoRifasEventos: rendimientoRifasEv,

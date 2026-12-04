@@ -244,6 +244,7 @@ export const useNatilleraStore = create<NatilleraStore>()(
             const hoy = todayIso()
             let aportes = n.aportes
             for (const m of n.miembros) {
+              if (m.externo) continue
               const actual = buscarAporte(aportes, m.id, periodo) ?? aporteVacio(m.id, periodo)
               if (actual.monto > 0) continue
               aportes = [

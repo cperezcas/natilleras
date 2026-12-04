@@ -44,7 +44,8 @@ function MiembroDialog({
   const set = <K extends keyof Borrador>(k: K, v: Borrador[K]) => setB((x) => ({ ...x, [k]: v }))
 
   const errNombre = intento && b.nombre.trim() === '' ? 'El nombre es obligatorio.' : undefined
-  const errCuota = intento && b.cuota <= 0 ? 'La cuota debe ser mayor a cero.' : undefined
+  const errCuota =
+    intento && !b.externo && b.cuota <= 0 ? 'La cuota debe ser mayor a cero.' : undefined
   const errEmail =
     b.email !== '' && !/^\S+@\S+\.\S+$/.test(b.email)
       ? 'Escribe un correo válido o déjalo vacío.'
@@ -53,7 +54,7 @@ function MiembroDialog({
   const guardar = (e: FormEvent) => {
     e.preventDefault()
     setIntento(true)
-    if (b.nombre.trim() === '' || b.cuota <= 0 || errEmail) return
+    if (b.nombre.trim() === '' || (!b.externo && b.cuota <= 0) || errEmail) return
     const datos = { ...b, nombre: b.nombre.trim().toUpperCase() }
     if (miembro) {
       actualizar(natilleraId, miembro.id, datos)
@@ -69,14 +70,14 @@ function MiembroDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={miembro ? 'Editar socio' : 'Nuevo socio'}
+      title={miembro ? 'Editar' : 'Nuevo socio o persona externa'}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button type="submit" form="form-miembro">
-            {miembro ? 'Guardar cambios' : 'Agregar socio'}
+            {miembro ? 'Guardar cambios' : b.externo ? 'Agregar persona externa' : 'Agregar socio'}
           </Button>
         </>
       }
@@ -115,13 +116,41 @@ function MiembroDialog({
           error={errEmail}
           autoComplete="off"
         />
-        <MoneyField
-          label="Cuota mensual"
-          value={b.cuota}
-          onValueChange={(v) => set('cuota', v)}
-          error={errCuota}
+        <Switch
+          label="Es una persona externa (no aporta)"
+          description="Para quien recibió un préstamo pero no es socio. No paga cuotas ni participa en repartos; los intereses de su préstamo se reparten entre todos los socios."
+          checked={b.externo ?? false}
+          onChange={(v) =>
+            setB((x) =>
+              v
+                ? {
+                    ...x,
+                    externo: true,
+                    cuota: 0,
+                    participaIntereses: false,
+                    participaRifas: false,
+                    participaMultas: false,
+                  }
+                : {
+                    ...x,
+                    externo: false,
+                    cuota: cuotaBase,
+                    participaIntereses: true,
+                    participaRifas: true,
+                    participaMultas: true,
+                  },
+            )
+          }
         />
-        <fieldset className="rounded-xl border border-line p-3">
+        {!b.externo && (
+          <MoneyField
+            label="Cuota mensual"
+            value={b.cuota}
+            onValueChange={(v) => set('cuota', v)}
+            error={errCuota}
+          />
+        )}
+        <fieldset hidden={b.externo} className="rounded-xl border border-line p-3">
           <legend className="px-1 text-sm font-medium text-ink-soft">
             Participa en el reparto de…
           </legend>
@@ -161,12 +190,14 @@ export function MiembrosPage() {
     `${m.nombre} ${m.documento}`.toLowerCase().includes(busqueda.trim().toLowerCase()),
   )
   const cuotaTotal = n.miembros.reduce((s, m) => s + m.cuota, 0)
+  const externos = n.miembros.filter((m) => m.externo).length
+  const socios = n.miembros.length - externos
 
   return (
     <div className="fade-in">
       <PageHeader
         title="Miembros"
-        subtitle={`${n.miembros.length} socios · ${formatCOP(cuotaTotal)} de cuotas por mes`}
+        subtitle={`${socios} socios${externos > 0 ? ` y ${externos} persona${externos === 1 ? '' : 's'} externa${externos === 1 ? '' : 's'}` : ''} · ${formatCOP(cuotaTotal)} de cuotas por mes`}
         actions={
           <Button
             icon={<Plus size={18} aria-hidden />}
@@ -245,6 +276,11 @@ export function MiembrosPage() {
                       <td className={`${td} text-ink-muted`}>{idx}</td>
                       <th scope="row" className={`${td} text-left font-semibold`}>
                         {m.nombre}
+                        {m.externo && (
+                          <span className="ml-2 align-middle">
+                            <Badge tone="info">Externo</Badge>
+                          </span>
+                        )}
                         {m.documento && (
                           <span className="block text-sm font-normal text-ink-muted">
                             CC {m.documento}

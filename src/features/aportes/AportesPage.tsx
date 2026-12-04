@@ -277,36 +277,38 @@ export function AportesPage() {
             </tr>
           </thead>
           <tbody>
-            {n.miembros.map((m) => {
-              const r = resumirAportes(m.id, n.aportes, n.config)
-              return (
-                <tr key={m.id} className="group">
-                  <th
-                    scope="row"
-                    className="sticky left-0 z-10 border-b border-line bg-surface px-3.5 py-2 text-left group-hover:bg-canvas"
-                  >
-                    <span className="block text-sm leading-tight font-semibold">{m.nombre}</span>
-                    <span className="hidden text-xs font-normal text-ink-muted sm:block">
-                      Cuota {formatCOP(m.cuota)} · {r.mesesPagados}/{n.config.periodos} meses
-                    </span>
-                  </th>
-                  {periodos.map((p) => (
-                    <td key={p} className="border-b border-line px-1 py-1.5">
-                      <Celda
-                        aporte={buscarAporte(n.aportes, m.id, p)}
-                        cuota={m.cuota}
-                        nombre={m.nombre}
-                        etiqueta={etiquetaPeriodo(p, n.config.mesInicio, n.anio)}
-                        onClick={() => !bloqueada && setSel({ miembro: m, periodo: p })}
-                      />
+            {n.miembros
+              .filter((m) => !m.externo)
+              .map((m) => {
+                const r = resumirAportes(m.id, n.aportes, n.config)
+                return (
+                  <tr key={m.id} className="group">
+                    <th
+                      scope="row"
+                      className="sticky left-0 z-10 border-b border-line bg-surface px-3.5 py-2 text-left group-hover:bg-canvas"
+                    >
+                      <span className="block text-sm leading-tight font-semibold">{m.nombre}</span>
+                      <span className="hidden text-xs font-normal text-ink-muted sm:block">
+                        Cuota {formatCOP(m.cuota)} · {r.mesesPagados}/{n.config.periodos} meses
+                      </span>
+                    </th>
+                    {periodos.map((p) => (
+                      <td key={p} className="border-b border-line px-1 py-1.5">
+                        <Celda
+                          aporte={buscarAporte(n.aportes, m.id, p)}
+                          cuota={m.cuota}
+                          nombre={m.nombre}
+                          etiqueta={etiquetaPeriodo(p, n.config.mesInicio, n.anio)}
+                          onClick={() => !bloqueada && setSel({ miembro: m, periodo: p })}
+                        />
+                      </td>
+                    ))}
+                    <td className="num md:sticky md:right-0 md:z-10 border-b border-l border-line bg-surface px-3.5 py-2 text-[0.95rem] font-bold group-hover:bg-canvas">
+                      {formatCOP(r.totalAportado)}
                     </td>
-                  ))}
-                  <td className="num md:sticky md:right-0 md:z-10 border-b border-l border-line bg-surface px-3.5 py-2 text-[0.95rem] font-bold group-hover:bg-canvas">
-                    {formatCOP(r.totalAportado)}
-                  </td>
-                </tr>
-              )
-            })}
+                  </tr>
+                )
+              })}
           </tbody>
           <tfoot>
             <tr>

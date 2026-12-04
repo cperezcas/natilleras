@@ -52,3 +52,10 @@ Los premios de la lista "Premios de las rifas mensuales" se restan del fondo de 
 todos). Si el premio tiene **ganador**, además su valor se **entrega a ese socio al liquidar**: aparece como "Premio de rifa
 por entregar" en su detalle y recibo y suma a su total a pagar (no paga GMF). Si ya se le entregó en efectivo durante el
 ciclo se marca "ya entregado" y no se vuelve a sumar. Un premio sin ganador solo reduce el fondo (comportamiento anterior).
+
+## Personas externas
+
+Un miembro marcado como **externo** (p. ej. alguien a quien se le prestó plata y no es socio) no aporta ni participa en
+multas, rifas ni intereses. No aparece en la cuadrícula de Aportes, no cuenta como socio en el resumen y no paga
+gravamen ni cuota de manejo. Su préstamo funciona igual que el de un socio: **sus intereses causados se reparten entre los
+socios** (proporcional a sus aportes) y lo que debe (capital + intereses pendientes) figura como saldo a cargo en su estado de cuenta.
