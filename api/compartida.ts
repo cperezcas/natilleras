@@ -1,5 +1,5 @@
 import { BlobNotFoundError, BlobPreconditionFailedError, del, get, put } from '@vercel/blob'
-import { ConflictoError, manejar, type Almacen, type DocCompartido } from '../server/compartidas'
+import { ConflictoError, manejar, type Almacen, type DocCompartido } from '../server/compartidas.js'
 
 const ruta = (id: string) => `compartidas/${id}.json`
 

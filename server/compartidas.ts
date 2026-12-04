@@ -7,7 +7,7 @@
  * sin clave no se puede leer ni escribir nada.
  */
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import { natilleraSchema } from '../src/data/schema'
+import { natilleraSchema } from '../src/data/schema.js'
 
 export interface DocCompartido {
   v: 1
