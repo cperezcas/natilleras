@@ -102,6 +102,8 @@ const socio = z.object({
   deudaPrestamos: z.number(),
   ajustesDescuento: z.number(),
   ajustesBonificacion: z.number(),
+  premiosGanados: z.number().optional(),
+  premiosDetalle: z.array(z.object({ descripcion: z.string(), valor: z.number() })).optional(),
   gmf: z.number(),
   cuotaManejo: z.number(),
   totalDeducciones: z.number(),
@@ -160,7 +162,14 @@ export const natilleraSchema = z.object({
     }),
   ),
   premios: z.array(
-    z.object({ id: z.string(), fecha: iso, descripcion: z.string(), valor: entero }),
+    z.object({
+      id: z.string(),
+      fecha: iso,
+      descripcion: z.string(),
+      valor: entero,
+      ganadorId: z.string().optional(),
+      entregado: z.boolean().optional(),
+    }),
   ),
   // Respaldos anteriores a las rifas no la traen: se asume vacía.
   rifas: z.array(rifa).default([]),

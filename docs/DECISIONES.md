@@ -23,4 +23,3 @@
    vías (`fusionarNatillera`: base, local, remoto) por registro, sin perder datos. Sin cuentas de usuario: quien
    tiene el enlace tiene el acceso. La lógica del servidor (`server/compartidas.ts`) no depende de Vercel y se
    prueba con un almacén en memoria. El respaldo JSON sigue funcionando igual y no incluye las claves de compartir.
-

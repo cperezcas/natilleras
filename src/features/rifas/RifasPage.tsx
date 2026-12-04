@@ -7,7 +7,7 @@ import { participantesRifas, resumirRifa, resumirRifas, type ResumenRifa } from 
 import type { Natillera, Rifa } from '@/domain/types'
 import { Button, IconButton } from '@/ui/Button'
 import { ConfirmDialog, Dialog } from '@/ui/Dialog'
-import { MoneyField, SelectField, TextField } from '@/ui/Field'
+import { MoneyField, SelectField, Switch, TextField } from '@/ui/Field'
 import { Badge, Callout, EmptyState, PageHeader, Stat } from '@/ui/misc'
 import { useToast } from '@/ui/Toast'
 import { useNatilleraActual } from '../layout/useNatilleraActual'
@@ -349,6 +349,7 @@ export function RifasPage() {
   const [pFecha, setPFecha] = useState(todayIso())
   const [pDesc, setPDesc] = useState('')
   const [pValor, setPValor] = useState(0)
+  const [pGanador, setPGanador] = useState('')
   const [aMiembro, setAMiembro] = useState(n.miembros[0]?.id ?? '')
   const [aTipo, setATipo] = useState<'descuento' | 'bonificacion'>('descuento')
   const [aConcepto, setAConcepto] = useState('')
@@ -358,9 +359,15 @@ export function RifasPage() {
     e.preventDefault()
     if (pDesc.trim() === '' || pValor <= 0)
       return notify('Describe el premio e indica su valor.', 'error')
-    s.agregarPremio(n.id, { fecha: pFecha, descripcion: pDesc.trim(), valor: pValor })
+    s.agregarPremio(n.id, {
+      fecha: pFecha,
+      descripcion: pDesc.trim(),
+      valor: pValor,
+      ...(pGanador ? { ganadorId: pGanador } : {}),
+    })
     setPDesc('')
     setPValor(0)
+    setPGanador('')
     notify('Premio registrado.')
   }
   const addAjuste = (e: FormEvent) => {
@@ -459,30 +466,73 @@ export function RifasPage() {
           <p className="mt-1 mb-4 text-sm text-ink-muted">
             Para la rifa mensual de cada aporte (la boleta que se marca con “R” en Aportes): estos
             premios se restan de ese fondo. Total:{' '}
-            <strong>{formatCOP(totalPremiosMensuales)}</strong>.
+            <strong>{formatCOP(totalPremiosMensuales)}</strong>. Elige el <strong>ganador</strong>{' '}
+            de cada premio para que su valor aparezca como “por entregar” en su liquidación y
+            recibo.
           </p>
           <ul className="grid gap-2">
             {n.premios.map((p) => (
-              <li
-                key={p.id}
-                className="flex items-center justify-between gap-3 rounded-xl bg-canvas px-3.5 py-2.5"
-              >
-                <span>
-                  <span className="block font-medium">{p.descripcion}</span>
-                  <span className="text-sm text-ink-muted">{formatFechaCorta(p.fecha)}</span>
-                </span>
-                <span className="flex items-center gap-1">
-                  <strong>{formatCOP(p.valor)}</strong>
-                  {!bloqueada && (
-                    <IconButton
-                      label={`Eliminar premio ${p.descripcion}`}
-                      onClick={() => s.eliminarPremio(n.id, p.id)}
-                      className="text-danger-600"
+              <li key={p.id} className="rounded-xl bg-canvas px-3.5 py-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <span>
+                    <span className="block font-medium">{p.descripcion}</span>
+                    <span className="text-sm text-ink-muted">{formatFechaCorta(p.fecha)}</span>
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <strong>{formatCOP(p.valor)}</strong>
+                    {!bloqueada && (
+                      <IconButton
+                        label={`Eliminar premio ${p.descripcion}`}
+                        onClick={() => s.eliminarPremio(n.id, p.id)}
+                        className="text-danger-600"
+                      >
+                        <Trash2 size={18} aria-hidden />
+                      </IconButton>
+                    )}
+                  </span>
+                </div>
+                {n.miembros.length > 0 && (
+                  <div className="mt-2 grid gap-1 border-t border-line pt-2">
+                    <SelectField
+                      label={`Ganador de “${p.descripcion}”`}
+                      value={
+                        n.miembros.some((m) => m.id === p.ganadorId) ? (p.ganadorId ?? '') : ''
+                      }
+                      disabled={bloqueada}
+                      onChange={(e) =>
+                        s.actualizarPremio(n.id, p.id, {
+                          ganadorId: e.target.value || undefined,
+                          entregado: e.target.value ? p.entregado : undefined,
+                        })
+                      }
                     >
-                      <Trash2 size={18} aria-hidden />
-                    </IconButton>
-                  )}
-                </span>
+                      <option value="">Sin asignar</option>
+                      {n.miembros.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.nombre}
+                        </option>
+                      ))}
+                    </SelectField>
+                    {p.ganadorId && n.miembros.some((m) => m.id === p.ganadorId) && (
+                      <>
+                        <Switch
+                          label="Ya se le entregó en efectivo"
+                          description="Si está activado, no se suma de nuevo a su pago al liquidar."
+                          checked={p.entregado ?? false}
+                          disabled={bloqueada}
+                          onChange={(v) => s.actualizarPremio(n.id, p.id, { entregado: v })}
+                        />
+                        <p className="text-sm">
+                          {p.entregado ? (
+                            <Badge tone="neutral">Entregado</Badge>
+                          ) : (
+                            <Badge tone="warn">Por entregar al liquidar</Badge>
+                          )}
+                        </p>
+                      </>
+                    )}
+                  </div>
+                )}
               </li>
             ))}
             {n.premios.length === 0 && (
@@ -509,6 +559,21 @@ export function RifasPage() {
                 />
                 <MoneyField label="Valor" value={pValor} onValueChange={setPValor} />
               </div>
+              {n.miembros.length > 0 && (
+                <SelectField
+                  label="Ganador (opcional)"
+                  value={pGanador}
+                  onChange={(e) => setPGanador(e.target.value)}
+                  hint="Quien ganó el premio; su valor se le entrega al liquidar."
+                >
+                  <option value="">Sin asignar</option>
+                  {n.miembros.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.nombre}
+                    </option>
+                  ))}
+                </SelectField>
+              )}
               <Button
                 type="submit"
                 icon={<Plus size={18} aria-hidden />}

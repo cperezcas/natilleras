@@ -22,7 +22,7 @@ interés mensual (5 %) · gravamen (0,4 % = 4 x mil) · cuota de manejo ($2.000)
 8. **Subtotal** = aporte a liquidar + rendimientos (redondeado a pesos).
 9. **Deducciones** = deuda de préstamos (capital + intereses pendientes) + descuentos manuales +
    gravamen (subtotal × 0,4 %) + cuota de manejo. Las bonificaciones suman.
-10. **Total a pagar** = subtotal + bonificaciones − deducciones. Si es negativo, el recibo se emite como
+10. **Total a pagar** = subtotal + bonificaciones + **premios de rifa ganados por entregar** − deducciones. Si es negativo, el recibo se emite como
     _estado de cuenta_ ("saldo a cargo del socio").
 
 ## Préstamos
@@ -48,4 +48,7 @@ Cada rifa tiene nombre, mes, premio (descripción y valor), boletas por miembro 
 `participantes × boletas por miembro` boletas. Al cerrar la rifa se registra cuántas se **vendieron**; el rendimiento
 es `vendidas × valor de boleta − valor del premio` y se divide entre los socios que participan en rifas.
 Las boletas sin vender las asume la natillera (reducen el rendimiento). El recibo detalla cada rifa y "tu parte".
-Los premios de la lista "Premios de las rifas mensuales" siguen aplicándose solo al fondo de la boleta mensual.
+Los premios de la lista "Premios de las rifas mensuales" se restan del fondo de la boleta mensual (el fondo baja para
+todos). Si el premio tiene **ganador**, además su valor se **entrega a ese socio al liquidar**: aparece como "Premio de rifa
+por entregar" en su detalle y recibo y suma a su total a pagar (no paga GMF). Si ya se le entregó en efectivo durante el
+ciclo se marca "ya entregado" y no se vuelve a sumar. Un premio sin ganador solo reduce el fondo (comportamiento anterior).

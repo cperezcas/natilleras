@@ -113,6 +113,7 @@ interface Acciones {
   eliminarPago: (id: Id, prestamoId: Id, pagoId: Id) => void
 
   agregarPremio: (id: Id, premio: Omit<Premio, 'id'>) => void
+  actualizarPremio: (id: Id, premioId: Id, cambios: Partial<Omit<Premio, 'id'>>) => void
   eliminarPremio: (id: Id, premioId: Id) => void
   agregarRifa: (id: Id, rifa: Omit<Rifa, 'id' | 'boletasVendidas'>) => Id
   actualizarRifa: (id: Id, rifaId: Id, cambios: Partial<Omit<Rifa, 'id'>>) => void
@@ -221,6 +222,10 @@ export const useNatilleraStore = create<NatilleraStore>()(
           mutar(id, (n) => ({
             ...n,
             miembros: n.miembros.filter((m) => m.id !== miembroId),
+            // Un premio no desaparece si su ganador se elimina: solo queda sin ganador.
+            premios: n.premios.map((p) =>
+              p.ganadorId === miembroId ? { ...p, ganadorId: undefined } : p,
+            ),
             aportes: n.aportes.filter((a) => a.miembroId !== miembroId),
             prestamos: n.prestamos.filter((p) => p.miembroId !== miembroId),
             ajustes: n.ajustes.filter((a) => a.miembroId !== miembroId),
@@ -285,6 +290,11 @@ export const useNatilleraStore = create<NatilleraStore>()(
 
         agregarPremio: (id, premio) =>
           mutar(id, (n) => ({ ...n, premios: [...n.premios, { ...premio, id: newId() }] })),
+        actualizarPremio: (id, premioId, cambios) =>
+          mutar(id, (n) => ({
+            ...n,
+            premios: n.premios.map((p) => (p.id === premioId ? { ...p, ...cambios } : p)),
+          })),
         eliminarPremio: (id, premioId) =>
           mutar(id, (n) => ({ ...n, premios: n.premios.filter((p) => p.id !== premioId) })),
         agregarRifa: (id, rifa) => {

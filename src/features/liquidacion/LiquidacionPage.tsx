@@ -56,6 +56,11 @@ function DetalleSocio({
     ],
     ['Subtotal a favor', '', socio.subtotal, true],
     ['Bonificaciones', '', socio.ajustesBonificacion],
+    [
+      'Premio de rifa por entregar',
+      (socio.premiosDetalle ?? []).map((p) => p.descripcion).join(', '),
+      socio.premiosGanados ?? 0,
+    ],
     ['Deuda de préstamos', 'Capital e intereses pendientes', -socio.deudaPrestamos],
     ['Descuentos manuales', '', -socio.ajustesDescuento],
     ['Gravamen 4 x mil', '', -socio.gmf],

@@ -241,6 +241,8 @@ function dibujarRecibo(
   filas.push({ concepto: 'Subtotal a favor del socio', valor: socio.subtotal, tipo: 'subtotal' })
   if (socio.ajustesBonificacion > 0)
     filas.push({ concepto: 'Bonificaciones', valor: socio.ajustesBonificacion })
+  for (const p of socio.premiosDetalle ?? [])
+    filas.push({ concepto: 'Premio de rifa ganado', detalle: p.descripcion, valor: p.valor })
   if (socio.deudaPrestamos !== 0)
     filas.push({
       concepto: 'Deuda de préstamos',

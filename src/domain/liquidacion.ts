@@ -22,7 +22,9 @@ import type {
  *  4. Intereses causados de todos los préstamos se reparten en proporción al aporte
  *     (factor = intereses / aportes de quienes participan en intereses).
  *  5. Subtotal = aportes a liquidar + multas + rifas + intereses.
- *  6. A pagar = subtotal − deuda de préstamos − ajustes − 4x1000 − cuota de manejo.
+ *  6. A pagar = subtotal + bonificaciones + premios ganados por entregar
+ *     − deuda de préstamos − descuentos − 4x1000 − cuota de manejo.
+ *     (Un premio con ganador ya se restó del fondo de rifas; aquí se le entrega a quien lo ganó.)
  */
 export function liquidar(natillera: Natillera, hoy: string = todayIso()): Liquidacion {
   const { config } = natillera
@@ -106,10 +108,14 @@ export function liquidar(natillera: Natillera, hoy: string = todayIso()): Liquid
     const ajustesBonificacion = ajustes
       .filter((a) => a.tipo === 'bonificacion')
       .reduce((s, a) => s + a.valor, 0)
+    const premiosDetalle = natillera.premios
+      .filter((p) => p.ganadorId === m.id && !p.entregado)
+      .map((p) => ({ descripcion: p.descripcion, valor: p.valor }))
+    const premiosGanados = premiosDetalle.reduce((s, p) => s + p.valor, 0)
     const gmf = Math.round(subtotal * config.gmf)
     const cuotaManejo = config.cuotaManejo
     const totalDeducciones = deudaPrestamos + ajustesDescuento + gmf + cuotaManejo
-    const totalAPagar = subtotal + ajustesBonificacion - totalDeducciones
+    const totalAPagar = subtotal + ajustesBonificacion + premiosGanados - totalDeducciones
 
     if (totalAPagar < 0) {
       advertencias.push(
@@ -143,6 +149,8 @@ export function liquidar(natillera: Natillera, hoy: string = todayIso()): Liquid
       deudaPrestamos,
       ajustesDescuento,
       ajustesBonificacion,
+      premiosGanados,
+      premiosDetalle,
       gmf,
       cuotaManejo,
       totalDeducciones,

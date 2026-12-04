@@ -78,12 +78,20 @@ export interface Prestamo {
   pagos: PagoPrestamo[]
 }
 
-/** Premio de rifa entregado: se resta del fondo de rifas a repartir. */
+/**
+ * Premio de la rifa mensual: se resta del fondo de rifas a repartir. Si tiene `ganadorId`,
+ * ese valor también se le entrega al ganador al liquidar (suma a su total a pagar), salvo que
+ * ya se le haya entregado en efectivo (`entregado`).
+ */
 export interface Premio {
   id: Id
   fecha: IsoDate
   descripcion: string
   valor: number
+  /** Socio que ganó el premio. Sin ganador, el premio solo se resta del fondo. */
+  ganadorId?: Id
+  /** Ya se entregó en efectivo durante el ciclo: no se vuelve a pagar en la liquidación. */
+  entregado?: boolean
 }
 
 /**
@@ -193,6 +201,10 @@ export interface LiquidacionSocio {
   deudaPrestamos: number
   ajustesDescuento: number
   ajustesBonificacion: number
+  /** Premios de rifa ganados por el socio y aún por entregar (suman al total a pagar). Ausente en liquidaciones antiguas. */
+  premiosGanados?: number
+  /** Detalle de los premios que componen `premiosGanados`. */
+  premiosDetalle?: Array<{ descripcion: string; valor: number }>
   gmf: number
   cuotaManejo: number
   totalDeducciones: number
