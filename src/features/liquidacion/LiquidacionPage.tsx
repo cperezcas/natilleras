@@ -62,7 +62,14 @@ function DetalleSocio({
       socio.premiosGanados ?? 0,
     ],
     ['Deuda de préstamos', 'Capital e intereses pendientes', -socio.deudaPrestamos],
-    ['Descuentos manuales', '', -socio.ajustesDescuento],
+    [
+      'Descuento',
+      socio.ajustes
+        .filter((x) => x.tipo === 'descuento')
+        .map((x) => x.concepto)
+        .join(', '),
+      -socio.ajustesDescuento,
+    ],
     ['Gravamen 4 x mil', '', -socio.gmf],
     ['Cuota de manejo', '', -socio.cuotaManejo],
   ]
