@@ -14,7 +14,7 @@ const pct = (v: number) => String(Math.round(v * 100000) / 1000).replace('.', ',
 const aNum = (t: string) => Number(t.replace(',', '.'))
 
 export function ConfiguracionPage() {
-  const { natillera: n, bloqueada } = useNatilleraActual()
+  const { natillera: n, bloqueada, liquidada } = useNatilleraActual()
   const actualizar = useNatilleraStore((s) => s.actualizarNatillera)
   const eliminar = useNatilleraStore((s) => s.eliminarNatillera)
   const notify = useToast()
@@ -79,7 +79,7 @@ export function ConfiguracionPage() {
         title="Configuración"
         subtitle="Las reglas con las que se calculan multas, rifas, intereses y la liquidación."
       />
-      {bloqueada && (
+      {liquidada && (
         <div className="mb-4">
           <Callout tone="warn">
             La natillera está liquidada. Reábrela desde Liquidación para cambiar reglas.

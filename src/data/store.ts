@@ -4,6 +4,7 @@ import { liquidar } from '@/domain/liquidacion'
 import { todayIso } from '@/domain/dates'
 import { aporteVacio, buscarAporte } from '@/domain/aportes'
 import { crearNatilleraEjemplo } from '@/domain/fixtures'
+import { esSoloLectura } from '@/data/compartir/estado'
 import type {
   Aporte,
   Ajuste,
@@ -85,6 +86,8 @@ interface Acciones {
   cargarEjemplo: () => Id
   eliminarNatillera: (id: Id) => void
   reemplazarTodo: (natilleras: Natillera[]) => void
+  /** Inserta o reemplaza una natillera (la usa la sincronización de natilleras compartidas). */
+  reemplazarNatillera: (natillera: Natillera) => void
   importar: (natilleras: Natillera[]) => number
   actualizarNatillera: (
     id: Id,
@@ -128,11 +131,16 @@ export type NatilleraStore = Estado & Acciones
 export const useNatilleraStore = create<NatilleraStore>()(
   persist(
     (set, get) => {
-      /** Aplica un cambio a una natillera abierta. Las liquidadas están congeladas. */
-      const mutar = (id: Id, fn: (n: Natillera) => Natillera) =>
+      /**
+       * Aplica un cambio a una natillera abierta. Las liquidadas están congeladas y las que se
+       * abrieron con un enlace de solo lectura no se pueden modificar.
+       */
+      const mutar = (id: Id, fn: (n: Natillera) => Natillera) => {
+        if (esSoloLectura(id)) return
         set((s) => ({
           natilleras: s.natilleras.map((n) => (n.id === id && n.estado === 'abierta' ? fn(n) : n)),
         }))
+      }
 
       return {
         natilleras: [],
@@ -171,6 +179,13 @@ export const useNatilleraStore = create<NatilleraStore>()(
           set((s) => ({ natilleras: s.natilleras.filter((n) => n.id !== id) })),
 
         reemplazarTodo: (natilleras) => set({ natilleras }),
+
+        reemplazarNatillera: (natillera) =>
+          set((s) =>
+            s.natilleras.some((n) => n.id === natillera.id)
+              ? { natilleras: s.natilleras.map((n) => (n.id === natillera.id ? natillera : n)) }
+              : { natilleras: [natillera, ...s.natilleras] },
+          ),
 
         importar: (nuevas) => {
           const existentes = new Set(get().natilleras.map((n) => n.id))
@@ -297,12 +312,14 @@ export const useNatilleraStore = create<NatilleraStore>()(
         liquidarNatillera: (id) =>
           mutar(id, (n) => ({ ...n, estado: 'liquidada', liquidacion: liquidar(n) })),
 
-        reabrirNatillera: (id) =>
+        reabrirNatillera: (id) => {
+          if (esSoloLectura(id)) return
           set((s) => ({
             natilleras: s.natilleras.map((n) =>
               n.id === id ? { ...n, estado: 'abierta', liquidacion: undefined } : n,
             ),
-          })),
+          }))
+        },
       }
     },
     {

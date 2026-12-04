@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { ToastProvider } from '@/ui/Toast'
 import { AppShell } from '@/features/layout/AppShell'
@@ -11,12 +12,15 @@ import { RifasPage } from '@/features/rifas/RifasPage'
 import { LiquidacionPage } from '@/features/liquidacion/LiquidacionPage'
 import { ConfiguracionPage } from '@/features/configuracion/ConfiguracionPage'
 import { NoEncontrada } from '@/features/layout/NoEncontrada'
+import { UnirsePage } from '@/features/compartir/UnirsePage'
+import { iniciarSincronizacion } from '@/data/compartir/sincronizar'
 
 const router = createBrowserRouter([
   {
     element: <AppShell />,
     children: [
       { index: true, element: <NatillerasPage /> },
+      { path: 'c/:compartidaId', element: <UnirsePage /> },
       {
         path: 'n/:natilleraId',
         element: <NatilleraLayout />,
@@ -38,6 +42,8 @@ const router = createBrowserRouter([
 ])
 
 export function App() {
+  // Mantiene al día las natilleras compartidas (sube mis cambios y baja los de los demás).
+  useEffect(() => iniciarSincronizacion(), [])
   return (
     <ToastProvider>
       <RouterProvider router={router} />

@@ -42,6 +42,17 @@ Decisiones clave (ver `docs/DECISIONES.md`): dinero como enteros COP, fechas ISO
 liquidación como función pura y _snapshot_ inmutable al liquidar, persistencia local detrás del store
 para poder cambiarla por una API.
 
+## Compartir una natillera
+
+En cualquier natillera, **Compartir** (barra lateral, o el icono en móvil) la sube a la nube y genera dos enlaces:
+**ver y registrar datos** y **solo ver**. Quien abre el enlace la recibe en su dispositivo y los cambios de todos se
+sincronizan solos (cada ~8 s y al volver a la pestaña); si dos personas editan a la vez, los cambios se fusionan.
+**Dejar de compartir** borra la copia de la nube e invalida los enlaces. No hay usuarios ni contraseñas: quien tenga
+el enlace tiene acceso, así que se comparte solo con personas de confianza.
+
+Requiere el almacén Vercel Blob (privado) conectado al proyecto, que define `BLOB_READ_WRITE_TOKEN`
+(`vercel blob create-store <nombre> --access private`). Para probar la API en local: `vercel dev`.
+
 ## Datos y respaldos
 
 Los datos viven en el navegador (`localStorage`). **Descarga un respaldo JSON** desde la pantalla de

@@ -96,7 +96,7 @@ function DetalleSocio({
 }
 
 export function LiquidacionPage() {
-  const { natillera: n, bloqueada } = useNatilleraActual()
+  const { natillera: n, liquidada: bloqueada, soloLectura } = useNatilleraActual()
   const liquidarNatillera = useNatilleraStore((s) => s.liquidarNatillera)
   const reabrir = useNatilleraStore((s) => s.reabrirNatillera)
   const notify = useToast()
@@ -171,6 +171,7 @@ export function LiquidacionPage() {
               <Button
                 variant="secondary"
                 icon={<LockOpen size={18} aria-hidden />}
+                disabled={soloLectura}
                 onClick={() => setReabrirOpen(true)}
               >
                 Reabrir
@@ -187,6 +188,7 @@ export function LiquidacionPage() {
             <Button
               variant="gold"
               icon={<Receipt size={18} aria-hidden />}
+              disabled={soloLectura}
               onClick={() => setConfirmar(true)}
             >
               Liquidar natillera

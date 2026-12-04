@@ -186,7 +186,7 @@ function Celda({
 }
 
 export function AportesPage() {
-  const { natillera: n, bloqueada } = useNatilleraActual()
+  const { natillera: n, bloqueada, liquidada } = useNatilleraActual()
   const marcarPeriodoPagado = useNatilleraStore((s) => s.marcarPeriodoPagado)
   const notify = useToast()
   const [sel, setSel] = useState<Seleccion | null>(null)
@@ -217,7 +217,7 @@ export function AportesPage() {
         title="Aportes"
         subtitle={`Toca una casilla para registrar el aporte, la rifa o los días de mora. Total: ${formatCOP(granTotal)}.`}
       />
-      {bloqueada && (
+      {liquidada && (
         <div className="mb-4">
           <Callout tone="warn">
             La natillera está liquidada: los aportes solo se pueden consultar.

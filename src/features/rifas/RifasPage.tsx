@@ -333,7 +333,7 @@ function TarjetaRifa({
 }
 
 export function RifasPage() {
-  const { natillera: n, bloqueada } = useNatilleraActual()
+  const { natillera: n, bloqueada, liquidada } = useNatilleraActual()
   const s = useNatilleraStore()
   const notify = useToast()
   const [edicion, setEdicion] = useState<{ rifa: Rifa | null } | null>(null)
@@ -394,7 +394,7 @@ export function RifasPage() {
           </Button>
         }
       />
-      {bloqueada && (
+      {liquidada && (
         <div className="mb-4">
           <Callout tone="warn">La natillera está liquidada: solo consulta.</Callout>
         </div>

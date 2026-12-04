@@ -15,3 +15,12 @@
    (`migrarEstado`) solo _agrega_ lo que falta, nunca elimina ni transforma. Antes de migrar se guarda una copia intacta en
    `localStorage` (`natilleras:datos:respaldo-v<N>`). Los campos nuevos de las liquidaciones congeladas son opcionales, y los
    respaldos JSON anteriores siguen importándose. Cualquier cambio futuro de modelo debe seguir esta regla y añadir su test.
+9. **Natilleras compartidas** (`api/`, `server/`, `src/data/compartir`): el store local sigue siendo la fuente de
+   verdad de la UI; compartir sube una copia a Vercel Blob (privado) y la mantiene sincronizada. Cada natillera
+   compartida tiene un id público y dos claves secretas (ver / editar) que viajan en el _fragmento_ del enlace
+   (`/c/<id>#<clave>`, no llega a los logs del servidor) y se guardan solo como hash SHA-256. Control de versión
+   optimista con ETag: si dos personas guardan a la vez el servidor responde 409 y el cliente fusiona a tres
+   vías (`fusionarNatillera`: base, local, remoto) por registro, sin perder datos. Sin cuentas de usuario: quien
+   tiene el enlace tiene el acceso. La lógica del servidor (`server/compartidas.ts`) no depende de Vercel y se
+   prueba con un almacén en memoria. El respaldo JSON sigue funcionando igual y no incluye las claves de compartir.
+

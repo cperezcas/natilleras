@@ -8,10 +8,12 @@ import {
   Lock,
   PiggyBank,
   Plus,
+  Share2,
   Users,
 } from 'lucide-react'
 import { useNatilleraStore } from '@/data/store'
 import { crearBackup, leerBackup } from '@/data/backup'
+import { useCompartida } from '@/data/compartir/estado'
 import { formatCOP } from '@/domain/money'
 import type { Natillera } from '@/domain/types'
 import { Button } from '@/ui/Button'
@@ -22,6 +24,7 @@ import { useToast } from '@/ui/Toast'
 import { Marca } from '../layout/AppShell'
 
 function TarjetaNatillera({ n }: { n: Natillera }) {
+  const compartida = useCompartida(n.id)
   const fondo = n.aportes.reduce((s, a) => s + a.monto, 0)
   const capital = n.prestamos.reduce((s, p) => s + p.monto, 0)
   return (
@@ -35,13 +38,21 @@ function TarjetaNatillera({ n }: { n: Natillera }) {
             <h2 className="text-lg font-semibold">{n.nombre}</h2>
             <p className="text-sm text-ink-muted">Ciclo {n.anio}</p>
           </div>
-          {n.estado === 'liquidada' ? (
-            <Badge tone="warn">
-              <Lock size={12} aria-hidden /> Liquidada
-            </Badge>
-          ) : (
-            <Badge tone="ok">Abierta</Badge>
-          )}
+          <div className="flex flex-col items-end gap-1.5">
+            {n.estado === 'liquidada' ? (
+              <Badge tone="warn">
+                <Lock size={12} aria-hidden /> Liquidada
+              </Badge>
+            ) : (
+              <Badge tone="ok">Abierta</Badge>
+            )}
+            {compartida && (
+              <Badge tone="info">
+                <Share2 size={12} aria-hidden />{' '}
+                {compartida.rol === 'ver' ? 'Solo lectura' : 'Compartida'}
+              </Badge>
+            )}
+          </div>
         </div>
         <dl className="mt-4 grid grid-cols-3 gap-3 text-sm">
           <div>

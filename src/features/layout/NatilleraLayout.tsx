@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { NavLink, Outlet, useParams } from 'react-router-dom'
 import {
   Banknote,
@@ -7,12 +8,15 @@ import {
   Lock,
   Receipt,
   Settings,
+  Share2,
   Ticket,
   Users,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useNatillera } from '@/data/store'
-import { Badge } from '@/ui/misc'
+import { useCompartida } from '@/data/compartir/estado'
+import { Badge, Callout } from '@/ui/misc'
+import { CompartirDialog, EstadoSync } from '../compartir/CompartirDialog'
 import { cx } from '@/ui/cx'
 import { Marca } from './AppShell'
 import { NoEncontrada } from './NoEncontrada'
@@ -41,10 +45,19 @@ const ITEMS: Item[] = [
 export function NatilleraLayout() {
   const { natilleraId } = useParams()
   const natillera = useNatillera(natilleraId)
+  const compartida = useCompartida(natilleraId)
+  const [compartirAbierto, setCompartirAbierto] = useState(false)
   if (!natillera) return <NoEncontrada />
 
   const base = `/n/${natillera.id}`
-  const contexto: ContextoNatillera = { natillera, bloqueada: natillera.estado === 'liquidada' }
+  const liquidada = natillera.estado === 'liquidada'
+  const soloLectura = compartida?.rol === 'ver'
+  const contexto: ContextoNatillera = {
+    natillera,
+    liquidada,
+    soloLectura,
+    bloqueada: liquidada || soloLectura,
+  }
 
   return (
     <div className="lg:grid lg:grid-cols-[17rem_1fr]">
@@ -58,7 +71,7 @@ export function NatilleraLayout() {
             </p>
             <p className="mt-1 text-lg leading-snug font-semibold">{natillera.nombre}</p>
             <div className="mt-2">
-              {contexto.bloqueada ? (
+              {liquidada ? (
                 <Badge tone="warn">
                   <Lock size={12} aria-hidden /> Liquidada
                 </Badge>
@@ -85,9 +98,20 @@ export function NatilleraLayout() {
               </NavLink>
             ))}
           </nav>
+          <button
+            type="button"
+            onClick={() => setCompartirAbierto(true)}
+            className="mt-auto flex min-h-11 items-center gap-3 rounded-xl px-3 text-[0.95rem] font-medium text-brand-100 hover:bg-white/10"
+          >
+            <Share2 size={20} aria-hidden />
+            <span className="flex flex-col items-start gap-1">
+              Compartir
+              {compartida && <EstadoSync id={natillera.id} />}
+            </span>
+          </button>
           <NavLink
             to="/"
-            className="mt-auto flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm text-brand-200 hover:bg-white/10"
+            className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm text-brand-200 hover:bg-white/10"
           >
             <Banknote size={18} aria-hidden /> Todas mis natilleras
           </NavLink>
@@ -100,7 +124,15 @@ export function NatilleraLayout() {
           <Marca />
           <div className="flex min-w-0 items-center gap-2">
             <p className="truncate text-sm font-semibold">{natillera.nombre}</p>
-            {contexto.bloqueada && <Badge tone="warn">Liquidada</Badge>}
+            {liquidada && <Badge tone="warn">Liquidada</Badge>}
+            <button
+              type="button"
+              aria-label="Compartir natillera"
+              onClick={() => setCompartirAbierto(true)}
+              className="flex size-11 items-center justify-center rounded-xl text-ink-soft hover:bg-sunken"
+            >
+              <Share2 size={20} aria-hidden />
+            </button>
             <NavLink
               to={`${base}/rifas`}
               aria-label="Rifas y premios"
@@ -122,8 +154,21 @@ export function NatilleraLayout() {
           id="contenido"
           className="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:pt-10 lg:pb-12"
         >
+          {soloLectura && (
+            <div className="mb-5">
+              <Callout tone="info" title="Solo lectura">
+                Abriste esta natillera con un enlace de consulta: puedes verla, pero no cambiarla.
+                Se actualiza sola cuando hay cambios.
+              </Callout>
+            </div>
+          )}
           <Outlet context={contexto} />
         </main>
+        <CompartirDialog
+          natillera={natillera}
+          open={compartirAbierto}
+          onClose={() => setCompartirAbierto(false)}
+        />
 
         {/* Navegación inferior (móvil, 5 destinos) */}
         <nav

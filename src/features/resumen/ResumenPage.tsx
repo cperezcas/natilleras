@@ -17,7 +17,7 @@ import { Callout, PageHeader, Stat } from '@/ui/misc'
 import { useNatilleraActual } from '../layout/useNatilleraActual'
 
 export function ResumenPage() {
-  const { natillera: n, bloqueada } = useNatilleraActual()
+  const { natillera: n, liquidada: bloqueada } = useNatilleraActual()
   const r = resumirNatillera(n)
   const base = `/n/${n.id}`
   const maxPeriodo = Math.max(1, ...r.porPeriodo.map((p) => Math.max(p.esperado, p.recaudado)))
