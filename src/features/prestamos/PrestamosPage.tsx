@@ -289,6 +289,9 @@ export function PrestamosPage() {
   const [edicion, setEdicion] = useState<{ prestamo: Prestamo | null } | null>(null)
   const [detalle, setDetalle] = useState<string | null>(null)
   const [borrar, setBorrar] = useState<Prestamo | null>(null)
+  const [filtroSocio, setFiltroSocio] = useState('')
+  const [filtroEstado, setFiltroEstado] = useState('')
+  const [orden, setOrden] = useState<'reciente' | 'antiguo' | 'socio'>('reciente')
 
   if (n.miembros.length === 0) {
     return (
@@ -304,13 +307,27 @@ export function PrestamosPage() {
     )
   }
 
-  const filas = [...n.prestamos]
-    .sort((a, b) => b.fecha.localeCompare(a.fecha))
-    .map((p) => ({
-      p,
-      r: calcularPrestamo(p, n.config.fechaCorte),
-      socio: n.miembros.find((m) => m.id === p.miembroId),
-    }))
+  const nombreDe = (id: string) => n.miembros.find((m) => m.id === id)?.nombre ?? ''
+  const todas = n.prestamos.map((p) => ({
+    p,
+    r: calcularPrestamo(p, n.config.fechaCorte),
+    socio: n.miembros.find((m) => m.id === p.miembroId),
+  }))
+  const estadoDe = (r: { deuda: number; cerrado: boolean }) =>
+    r.deuda <= 0 ? 'pagado' : r.cerrado ? 'debe' : 'activo'
+  const filas = todas
+    .filter(({ p }) => !filtroSocio || p.miembroId === filtroSocio)
+    .filter(({ r }) => !filtroEstado || estadoDe(r) === filtroEstado)
+    .sort((a, b) => {
+      const porFecha = a.p.fecha.localeCompare(b.p.fecha)
+      if (orden === 'socio')
+        return nombreDe(a.p.miembroId).localeCompare(nombreDe(b.p.miembroId), 'es') || porFecha
+      return orden === 'antiguo' ? porFecha : -porFecha
+    })
+  const sociosConPrestamo = n.miembros
+    .filter((m) => n.prestamos.some((p) => p.miembroId === m.id))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  const filtrando = !!filtroSocio || !!filtroEstado
   const tot = filas.reduce(
     (t, { r }) => ({
       saldo: t.saldo + Math.max(0, r.saldoCapital),
@@ -342,7 +359,7 @@ export function PrestamosPage() {
         className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4"
       >
         <Stat
-          label="Capital por cobrar"
+          label={filtrando ? "Capital por cobrar (filtro)" : "Capital por cobrar"}
           value={formatCOP(tot.saldo)}
           icon={<Wallet size={20} className="text-brand-700" />}
         />
@@ -356,7 +373,60 @@ export function PrestamosPage() {
         />
       </section>
 
-      {filas.length === 0 ? (
+      {todas.length > 0 && (
+        <div className="mb-4 grid gap-3 sm:grid-cols-3">
+          <SelectField
+            label="Socio"
+            value={filtroSocio}
+            onChange={(e) => setFiltroSocio(e.target.value)}
+          >
+            <option value="">Todos los socios</option>
+            {sociosConPrestamo.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.nombre}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            label="Estado"
+            value={filtroEstado}
+            onChange={(e) => setFiltroEstado(e.target.value)}
+          >
+            <option value="">Todos</option>
+            <option value="activo">Activo</option>
+            <option value="debe">Debe intereses</option>
+            <option value="pagado">Pagado</option>
+          </SelectField>
+          <SelectField
+            label="Ordenar por"
+            value={orden}
+            onChange={(e) => setOrden(e.target.value as typeof orden)}
+          >
+            <option value="reciente">Fecha: más reciente primero</option>
+            <option value="antiguo">Fecha: más antigua primero</option>
+            <option value="socio">Socio (A–Z)</option>
+          </SelectField>
+        </div>
+      )}
+
+      {todas.length > 0 && filas.length === 0 ? (
+        <EmptyState
+          icon={<HandCoins size={28} />}
+          title="Ningún préstamo coincide con el filtro"
+          description="Cambia el socio o el estado para ver más."
+          action={
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setFiltroSocio('')
+                setFiltroEstado('')
+              }}
+            >
+              Quitar filtros
+            </Button>
+          }
+        />
+      ) : filas.length === 0 ? (
         <EmptyState
           icon={<HandCoins size={28} />}
           title="No hay préstamos registrados"
