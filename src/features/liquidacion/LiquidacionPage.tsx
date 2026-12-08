@@ -119,6 +119,9 @@ export function LiquidacionPage() {
 
   const liq = useMemo(() => n.liquidacion ?? liquidar(n), [n])
   const t = liq.totales
+  // Lo que hay que tener en caja: solo los socios con saldo a favor. Lo que deben los demás es un cobro aparte.
+  const aPagar = liq.socios.reduce((a, s) => a + Math.max(0, s.totalAPagar), 0)
+  const porCobrar = liq.socios.reduce((a, s) => a + Math.max(0, -s.totalAPagar), 0)
 
   if (n.miembros.length === 0) {
     return (
@@ -236,9 +239,13 @@ export function LiquidacionPage() {
       >
         <Stat
           tone="brand"
-          label="Total a pagar a socios"
-          value={formatCOP(t.totalAPagar)}
-          hint={`${liq.socios.length} recibos`}
+          label="Debes tener en caja"
+          value={formatCOP(aPagar)}
+          hint={
+            porCobrar > 0
+              ? `Además debes cobrar ${formatCOP(porCobrar)} a quienes deben`
+              : `${liq.socios.length} recibos`
+          }
         />
         <Stat label="Aportes devueltos" value={formatCOP(t.totalAportado)} />
         <Stat
@@ -362,7 +369,7 @@ export function LiquidacionPage() {
                 </td>
                 <td className={`${td} num`}>{formatCOP(t.subtotal)}</td>
                 <td className={`${td} num`}>{formatCOP(t.totalDeducciones)}</td>
-                <td className={`${td} num text-brand-800`}>{formatCOP(t.totalAPagar)}</td>
+                <td className={`${td} num text-brand-800`}>{formatCOP(aPagar)}</td>
                 <td />
               </tr>
             </tfoot>
@@ -392,7 +399,8 @@ export function LiquidacionPage() {
           <>
             Se generará un recibo de caja por cada uno de los{' '}
             <strong>{liq.socios.length} socios</strong> por un total de{' '}
-            <strong>{formatCOP(t.totalAPagar)}</strong>. Los datos quedarán congelados; podrás
+            <strong>{formatCOP(aPagar)}</strong>
+            {porCobrar > 0 && <> (y {formatCOP(porCobrar)} por cobrar a quienes deben)</>}. Los datos quedarán congelados; podrás
             reabrirla si necesitas corregir algo.
           </>
         }
