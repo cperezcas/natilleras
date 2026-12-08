@@ -208,3 +208,51 @@ export function liquidar(natillera: Natillera, hoy: string = todayIso()): Liquid
 
   return { fecha: hoy, fechaCorte: config.fechaCorte, totales, socios, advertencias, rifas }
 }
+
+/**
+ * Cuadre de la caja: de dónde sale el dinero y cuánto hay que tener para pagar a los socios.
+ * Todo se suma de las filas de los socios, así que cada línea coincide con la tabla.
+ *   subtotal + bonificaciones + premios − deudas − descuentos − 4x1000 − manejo = neto
+ *   neto + lo que deben quienes quedan en negativo = caja (lo que se paga a los socios con saldo a favor)
+ */
+export interface DesgloseCaja {
+  aportes: number
+  multas: number
+  rifas: number
+  intereses: number
+  subtotal: number
+  bonificaciones: number
+  premios: number
+  deudas: number
+  descuentos: number
+  gmf: number
+  cuotaManejo: number
+  neto: number
+  porCobrar: number
+  caja: number
+  deudores: Array<{ nombre: string; valor: number }>
+}
+
+export function desgloseCaja(socios: readonly LiquidacionSocio[]): DesgloseCaja {
+  const suma = (f: (s: LiquidacionSocio) => number) => socios.reduce((a, s) => a + f(s), 0)
+  const deudores = socios
+    .filter((s) => s.totalAPagar < 0)
+    .map((s) => ({ nombre: s.nombre, valor: -s.totalAPagar }))
+  return {
+    aportes: suma((s) => s.aporteALiquidar),
+    multas: suma((s) => s.rendimientoMultas),
+    rifas: suma((s) => s.rendimientoRifas),
+    intereses: suma((s) => s.rendimientoIntereses),
+    subtotal: suma((s) => s.subtotal),
+    bonificaciones: suma((s) => s.ajustesBonificacion),
+    premios: suma((s) => s.premiosGanados ?? 0),
+    deudas: suma((s) => s.deudaPrestamos),
+    descuentos: suma((s) => s.ajustesDescuento),
+    gmf: suma((s) => s.gmf),
+    cuotaManejo: suma((s) => s.cuotaManejo),
+    neto: suma((s) => s.totalAPagar),
+    porCobrar: deudores.reduce((a, d) => a + d.valor, 0),
+    caja: suma((s) => Math.max(0, s.totalAPagar)),
+    deudores,
+  }
+}

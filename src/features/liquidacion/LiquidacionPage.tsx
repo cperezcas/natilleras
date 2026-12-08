@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import { useNatilleraStore } from '@/data/store'
 import { formatFechaLarga } from '@/domain/dates'
-import { liquidar } from '@/domain/liquidacion'
+import { desgloseCaja, liquidar } from '@/domain/liquidacion'
 import { formatCOP, formatPorcentaje } from '@/domain/money'
 import type { LiquidacionSocio, Natillera } from '@/domain/types'
 import { Button, IconButton } from '@/ui/Button'
@@ -120,8 +120,9 @@ export function LiquidacionPage() {
   const liq = useMemo(() => n.liquidacion ?? liquidar(n), [n])
   const t = liq.totales
   // Lo que hay que tener en caja: solo los socios con saldo a favor. Lo que deben los demás es un cobro aparte.
-  const aPagar = liq.socios.reduce((a, s) => a + Math.max(0, s.totalAPagar), 0)
-  const porCobrar = liq.socios.reduce((a, s) => a + Math.max(0, -s.totalAPagar), 0)
+  const caja = desgloseCaja(liq.socios)
+  const aPagar = caja.caja
+  const porCobrar = caja.porCobrar
 
   if (n.miembros.length === 0) {
     return (
@@ -233,32 +234,73 @@ export function LiquidacionPage() {
         </div>
       )}
 
-      <section
-        aria-label="Totales de la liquidación"
-        className="grid grid-cols-2 gap-3 xl:grid-cols-4"
-      >
+      <section aria-label="Totales de la liquidación" className="grid gap-3 md:grid-cols-2">
         <Stat
           tone="brand"
           label="Debes tener en caja"
           value={formatCOP(aPagar)}
-          hint={
-            porCobrar > 0
-              ? `Además debes cobrar ${formatCOP(porCobrar)} a quienes deben`
-              : `${liq.socios.length} recibos`
-          }
-        />
-        <Stat label="Aportes devueltos" value={formatCOP(t.totalAportado)} />
-        <Stat
-          label="Intereses repartidos"
-          value={formatCOP(t.interesesCausados)}
-          hint={`Factor ${formatPorcentaje(t.factorIntereses, 4)} sobre aportes`}
+          hint={`Para pagar a ${liq.socios.filter((x) => x.totalAPagar > 0).length} socios con saldo a favor`}
         />
         <Stat
           tone="gold"
-          label="Deudas descontadas"
-          value={formatCOP(t.deudaPrestamos)}
-          hint={`Rifas a repartir: ${formatCOP(t.fondoRifas + (t.rendimientoRifasEventos ?? 0))}`}
+          label="Debes cobrar a quienes deben"
+          value={formatCOP(porCobrar)}
+          hint={
+            caja.deudores.length > 0
+              ? caja.deudores.map((x) => `${x.nombre} ${formatCOP(x.valor)}`).join(' · ')
+              : 'Nadie queda debiendo'
+          }
         />
+      </section>
+
+      <section
+        aria-label="Cómo se calcula lo que debes tener en caja"
+        className="mt-3 rounded-2xl border border-line bg-surface p-4 sm:p-5"
+      >
+        <h2 className="text-base font-bold">Cómo se calcula lo que debes tener en caja</h2>
+        <dl className="mt-3 grid gap-1 text-[0.95rem]">
+          {(
+            [
+              ['Aportes de los socios', caja.aportes, ''],
+              ['+ Intereses de los préstamos', caja.intereses, ''],
+              ['+ Rifas (fondo de boletas, sin el premio)', caja.rifas, ''],
+              ['+ Multas', caja.multas, ''],
+              ['= Lo que les corresponde antes de descuentos', caja.subtotal, 'total'],
+              ...(caja.bonificaciones > 0
+                ? [['+ Bonificaciones', caja.bonificaciones, '']]
+                : []),
+              ...(caja.premios > 0 ? [['+ Premios de rifa por entregar', caja.premios, '']] : []),
+              ['− Deudas de préstamos descontadas', -caja.deudas, ''],
+              ...(caja.descuentos > 0 ? [['− Descuentos', -caja.descuentos, '']] : []),
+              ['− 4x1000 y cuota de manejo', -(caja.gmf + caja.cuotaManejo), ''],
+              ...(porCobrar > 0
+                ? [
+                    ['= Suma de todos los saldos de la tabla', caja.neto, 'total'],
+                    [
+                      '+ Lo que deben quienes quedan en negativo (no se les paga; se cobra aparte)',
+                      porCobrar,
+                      '',
+                    ],
+                  ]
+                : []),
+              ['= DEBES TENER EN CAJA (suma de los saldos a favor)', aPagar, 'final'],
+            ] as Array<[string, number, string]>
+          ).map(([texto, valor, tipo]) => (
+            <div
+              key={texto}
+              className={`flex items-baseline justify-between gap-4 ${
+                tipo === 'final'
+                  ? 'mt-1 rounded-xl bg-brand-50 px-3 py-2 text-lg font-bold text-brand-800'
+                  : tipo === 'total'
+                    ? 'border-t border-line pt-1 font-semibold'
+                    : 'text-ink-soft'
+              }`}
+            >
+              <dt>{texto}</dt>
+              <dd className="num shrink-0">{formatCOP(valor)}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <div className="mt-6">
