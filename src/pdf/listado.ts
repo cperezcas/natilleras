@@ -21,7 +21,7 @@ export const COLUMNAS = [
     valor: (s: LiquidacionSocio) => -(s.gmf + s.cuotaManejo),
   },
 ] as const
-export type ColumnaId = (typeof COLUMNAS)[number]['id']
+export type ColumnaId = (typeof COLUMNAS)[number]['id'] | 'total'
 
 export interface OpcionesListado {
   quien: Quien
@@ -59,14 +59,15 @@ export function crearListadoPDF(
 ): jsPDF {
   const filas = filtrarSocios(liq.socios, op)
   const cols = COLUMNAS.filter((c) => op.columnas.has(c.id))
-  const horizontal = cols.length > 2
+  const conTotal = op.columnas.has('total')
+  const horizontal = cols.length + (conTotal ? 1 : 0) > 3
   const doc = new jsPDF({ unit: 'mm', format: 'letter', orientation: horizontal ? 'l' : 'p' })
   const ANCHO = horizontal ? 279.4 : 215.9
   const ALTO = horizontal ? 215.9 : 279.4
   const M = 15
   const R = ANCHO - M
   const fs = cols.length > 4 ? 8 : 10
-  const anchoTotal = 38
+  const anchoTotal = conTotal ? 38 : 0
   const anchoNombre = horizontal ? 56 : 80
   const anchoCol = Math.min(31, (R - M - 10 - anchoNombre - anchoTotal) / Math.max(cols.length, 1))
   const xTotal = R
@@ -93,7 +94,7 @@ export function crearListadoPDF(
     txt('#', M, y)
     txt('Socio', M + 10, y)
     cols.forEach((c, i) => txt(c.titulo, xCol(i), y, 'right'))
-    txt('Total a pagar', xTotal, y, 'right')
+    if (conTotal) txt('Total a pagar', xTotal, y, 'right')
     doc.line(M, y + 2, R, y + 2)
     y += 7.5
   }
@@ -125,7 +126,9 @@ export function crearListadoPDF(
     txt(String(s.numero), M, y)
     txt(ajustar(s.nombre + (s.externo ? ' (externo)' : ''), anchoNombre), M + 10, y)
     cols.forEach((c, i) => txt(pesos(c.valor(s)), xCol(i), y, 'right'))
-    if (s.totalAPagar < 0) {
+    if (!conTotal) {
+      // sin columna de total
+    } else if (s.totalAPagar < 0) {
       color(ROJO)
       txt(`Debe ${pesos(-s.totalAPagar)}`, xTotal, y, 'right')
     } else txt(pesos(s.totalAPagar), xTotal, y, 'right')
@@ -149,7 +152,7 @@ export function crearListadoPDF(
   color(TINTA)
   txt('Totales', M + 10, y)
   cols.forEach((c, i) => txt(pesos(filas.reduce((a, s) => a + c.valor(s), 0)), xCol(i), y, 'right'))
-  txt(pesos(d.neto), xTotal, y, 'right')
+  if (conTotal) txt(pesos(d.neto), xTotal, y, 'right')
   y += 9
   doc.setFontSize(11.5)
   color(VERDE)

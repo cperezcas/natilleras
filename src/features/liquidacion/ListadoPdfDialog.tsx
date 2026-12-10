@@ -23,7 +23,7 @@ export function ListadoPdfDialog({
   const notify = useToast()
   const [quien, setQuien] = useState<Quien>('todos')
   const [orden, setOrden] = useState<Orden>('tabla')
-  const [columnas, setColumnas] = useState<ReadonlySet<ColumnaId>>(new Set())
+  const [columnas, setColumnas] = useState<ReadonlySet<ColumnaId>>(new Set<ColumnaId>(['total']))
   const [elegidos, setElegidos] = useState<ReadonlySet<string>>(new Set())
   const [buscar, setBuscar] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -63,7 +63,7 @@ export function ListadoPdfDialog({
       open={open}
       onClose={onClose}
       title="Descargar PDF"
-      description="Elige a quién incluir y qué columnas mostrar. Siempre incluye el total a pagar."
+      description="Elige a quién incluir y qué columnas mostrar."
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -71,7 +71,7 @@ export function ListadoPdfDialog({
           </Button>
           <Button
             icon={<FileDown size={18} aria-hidden />}
-            disabled={ocupado || filas.length === 0}
+            disabled={ocupado || filas.length === 0 || columnas.size === 0}
             onClick={descargar}
           >
             Descargar PDF
@@ -133,11 +133,9 @@ export function ListadoPdfDialog({
         )}
 
         <fieldset>
-          <legend className="mb-1 text-[0.95rem] font-medium">
-            Columnas adicionales (opcional)
-          </legend>
+          <legend className="mb-1 text-[0.95rem] font-medium">Qué columnas mostrar</legend>
           <div className="grid grid-cols-2 gap-x-4">
-            {COLUMNAS.map((c) => (
+            {[{ id: 'total' as ColumnaId, titulo: 'Total a pagar' }, ...COLUMNAS].map((c) => (
               <label
                 key={c.id}
                 className="flex min-h-10 cursor-pointer items-center gap-3 text-[0.95rem]"
