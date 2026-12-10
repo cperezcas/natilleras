@@ -28,6 +28,7 @@ import {
   th,
 } from '@/ui/misc'
 import { useToast } from '@/ui/Toast'
+import { ListadoPdfDialog } from './ListadoPdfDialog'
 import { useNatilleraActual } from '../layout/useNatilleraActual'
 
 const cargarPdf = () => import('@/pdf/recibo')
@@ -116,6 +117,7 @@ export function LiquidacionPage() {
   const [reabrirOpen, setReabrirOpen] = useState(false)
   const [detalle, setDetalle] = useState<LiquidacionSocio | null>(null)
   const [ocupado, setOcupado] = useState<string | null>(null)
+  const [listadoOpen, setListadoOpen] = useState(false)
 
   const liq = useMemo(() => n.liquidacion ?? liquidar(n), [n])
   const t = liq.totales
@@ -182,34 +184,43 @@ export function LiquidacionPage() {
             : 'Vista previa en vivo: se recalcula con cada cambio que hagas.'
         }
         actions={
-          bloqueada ? (
-            <>
-              <Button
-                variant="secondary"
-                icon={<LockOpen size={18} aria-hidden />}
-                disabled={soloLectura}
-                onClick={() => setReabrirOpen(true)}
-              >
-                Reabrir
-              </Button>
-              <Button
-                icon={<FileDown size={18} aria-hidden />}
-                disabled={ocupado === 'todos'}
-                onClick={descargarTodos}
-              >
-                Descargar todos (PDF)
-              </Button>
-            </>
-          ) : (
+          <>
             <Button
-              variant="gold"
-              icon={<Receipt size={18} aria-hidden />}
-              disabled={soloLectura}
-              onClick={() => setConfirmar(true)}
+              variant="secondary"
+              icon={<FileDown size={18} aria-hidden />}
+              onClick={() => setListadoOpen(true)}
             >
-              Liquidar natillera
+              Descargar PDF
             </Button>
-          )
+            {bloqueada ? (
+              <>
+                <Button
+                  variant="secondary"
+                  icon={<LockOpen size={18} aria-hidden />}
+                  disabled={soloLectura}
+                  onClick={() => setReabrirOpen(true)}
+                >
+                  Reabrir
+                </Button>
+                <Button
+                  icon={<FileDown size={18} aria-hidden />}
+                  disabled={ocupado === 'todos'}
+                  onClick={descargarTodos}
+                >
+                  Descargar todos (PDF)
+                </Button>
+              </>
+            ) : (
+              <Button
+                variant="gold"
+                icon={<Receipt size={18} aria-hidden />}
+                disabled={soloLectura}
+                onClick={() => setConfirmar(true)}
+              >
+                Liquidar natillera
+              </Button>
+            )}
+          </>
         }
       />
 
@@ -266,9 +277,7 @@ export function LiquidacionPage() {
               ['+ Rifas (fondo de boletas, sin el premio)', caja.rifas, ''],
               ['+ Multas', caja.multas, ''],
               ['= Lo que les corresponde antes de descuentos', caja.subtotal, 'total'],
-              ...(caja.bonificaciones > 0
-                ? [['+ Bonificaciones', caja.bonificaciones, '']]
-                : []),
+              ...(caja.bonificaciones > 0 ? [['+ Bonificaciones', caja.bonificaciones, '']] : []),
               ...(caja.premios > 0 ? [['+ Premios de rifa por entregar', caja.premios, '']] : []),
               ['− Deudas de préstamos descontadas', -caja.deudas, ''],
               ...(caja.descuentos > 0 ? [['− Descuentos', -caja.descuentos, '']] : []),
@@ -426,6 +435,12 @@ export function LiquidacionPage() {
         {bloqueada && <Badge tone="warn">Datos congelados</Badge>}
       </p>
 
+      <ListadoPdfDialog
+        natillera={n}
+        liq={liq}
+        open={listadoOpen}
+        onClose={() => setListadoOpen(false)}
+      />
       <ConfirmDialog
         open={confirmar}
         onCancel={() => setConfirmar(false)}
@@ -442,8 +457,8 @@ export function LiquidacionPage() {
             Se generará un recibo de caja por cada uno de los{' '}
             <strong>{liq.socios.length} socios</strong> por un total de{' '}
             <strong>{formatCOP(aPagar)}</strong>
-            {porCobrar > 0 && <> (y {formatCOP(porCobrar)} por cobrar a quienes deben)</>}. Los datos quedarán congelados; podrás
-            reabrirla si necesitas corregir algo.
+            {porCobrar > 0 && <> (y {formatCOP(porCobrar)} por cobrar a quienes deben)</>}. Los
+            datos quedarán congelados; podrás reabrirla si necesitas corregir algo.
           </>
         }
       />
