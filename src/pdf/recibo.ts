@@ -48,6 +48,12 @@ export const nombreArchivoRecibo = (
   return `Recibo_${limpiar(natillera.nombre)}_${String(socio.numero).padStart(3, '0')}_${limpiar(socio.nombre)}.pdf`
 }
 
+/** Qué socios incluir al descargar varios recibos. */
+export type FiltroSocio = (s: LiquidacionSocio) => boolean
+const TODOS: FiltroSocio = () => true
+/** Quienes aportaron algo en el ciclo (excluye personas externas que solo tienen un préstamo). */
+export const aportaron: FiltroSocio = (s) => !s.externo && s.totalAportado > 0
+
 function dibujarRecibo(
   doc: jsPDF,
   natillera: Natillera,
@@ -476,10 +482,10 @@ export function crearReciboPDF(natillera: Natillera, socio: LiquidacionSocio): j
 }
 
 /** Un solo PDF con el recibo de todos los socios (cada uno inicia en página nueva). */
-export function crearRecibosPDF(natillera: Natillera): jsPDF {
+export function crearRecibosPDF(natillera: Natillera, filtro: FiltroSocio = TODOS): jsPDF {
   const liq = exigirLiquidada(natillera)
   const doc = nuevoDoc(natillera, `Recibos de caja - ${natillera.nombre}`)
-  liq.socios.forEach((socio, i) => {
+  liq.socios.filter(filtro).forEach((socio, i) => {
     if (i > 0) doc.addPage()
     dibujarRecibo(doc, natillera, liq, socio)
   })
@@ -491,21 +497,24 @@ export function crearRecibosPDF(natillera: Natillera): jsPDF {
  * Un ZIP con un PDF por socio, dentro de una carpeta con el nombre de la natillera:
  * al descomprimirlo quedan todos los recibos juntos en una carpeta.
  */
-export function crearZipRecibos(natillera: Natillera): {
+export function crearZipRecibos(
+  natillera: Natillera,
+  filtro: FiltroSocio = TODOS,
+): {
   nombre: string
   zip: Uint8Array<ArrayBuffer>
 } {
   const liq = exigirLiquidada(natillera)
   const carpeta = `Recibos_${natillera.nombre.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '')}`
-  const archivos = liq.socios.map((socio) => ({
+  const archivos = liq.socios.filter(filtro).map((socio) => ({
     nombre: `${carpeta}/${nombreArchivoRecibo(natillera, socio)}`,
     datos: new Uint8Array(crearReciboPDF(natillera, socio).output('arraybuffer')),
   }))
   return { nombre: `${carpeta}.zip`, zip: crearZip(archivos) }
 }
 
-export function descargarRecibosZip(natillera: Natillera): void {
-  const { nombre, zip } = crearZipRecibos(natillera)
+export function descargarRecibosZip(natillera: Natillera, filtro: FiltroSocio = TODOS): void {
+  const { nombre, zip } = crearZipRecibos(natillera, filtro)
   const url = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }))
   const a = document.createElement('a')
   a.href = url
@@ -522,8 +531,8 @@ export function descargarRecibo(natillera: Natillera, socio: LiquidacionSocio): 
   crearReciboPDF(natillera, socio).save(nombreArchivoRecibo(natillera, socio))
 }
 
-export function descargarTodosLosRecibos(natillera: Natillera): void {
-  crearRecibosPDF(natillera).save(`Recibos_${natillera.nombre.replace(/\s+/g, '_')}.pdf`)
+export function descargarTodosLosRecibos(natillera: Natillera, filtro: FiltroSocio = TODOS): void {
+  crearRecibosPDF(natillera, filtro).save(`Recibos_${natillera.nombre.replace(/\s+/g, '_')}.pdf`)
 }
 
 /** Comparte el PDF con la hoja nativa de compartir (WhatsApp, correo…). Devuelve false si no es posible. */

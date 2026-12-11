@@ -29,6 +29,7 @@ import {
 } from '@/ui/misc'
 import { useToast } from '@/ui/Toast'
 import { ListadoPdfDialog } from './ListadoPdfDialog'
+import { RecibosDialog } from './RecibosDialog'
 import { useNatilleraActual } from '../layout/useNatilleraActual'
 
 const cargarPdf = () => import('@/pdf/recibo')
@@ -118,6 +119,7 @@ export function LiquidacionPage() {
   const [detalle, setDetalle] = useState<LiquidacionSocio | null>(null)
   const [ocupado, setOcupado] = useState<string | null>(null)
   const [listadoOpen, setListadoOpen] = useState(false)
+  const [recibosOpen, setRecibosOpen] = useState(false)
 
   const liq = useMemo(() => n.liquidacion ?? liquidar(n), [n])
   const t = liq.totales
@@ -167,19 +169,6 @@ export function LiquidacionPage() {
         notify('Tu navegador no permite compartir archivos: se descargó el PDF para que lo envíes.')
       }
     })
-  const descargarCarpeta = () =>
-    ejecutar(
-      'carpeta',
-      async () => (await cargarPdf()).descargarRecibosZip(n),
-      'Se descargó un ZIP con un recibo por socio. Descomprímelo y tendrás la carpeta.',
-    )
-  const descargarTodos = () =>
-    ejecutar(
-      'todos',
-      async () => (await cargarPdf()).descargarTodosLosRecibos(n),
-      'PDF con todos los recibos descargado.',
-    )
-
   return (
     <div className="fade-in">
       <PageHeader
@@ -210,18 +199,9 @@ export function LiquidacionPage() {
                 </Button>
                 <Button
                   icon={<FileDown size={18} aria-hidden />}
-                  disabled={ocupado === 'todos'}
-                  onClick={descargarTodos}
+                  onClick={() => setRecibosOpen(true)}
                 >
-                  Descargar todos (PDF)
-                </Button>
-                <Button
-                  variant="secondary"
-                  icon={<FileDown size={18} aria-hidden />}
-                  disabled={ocupado === 'carpeta'}
-                  onClick={descargarCarpeta}
-                >
-                  Descargar recibos en carpeta
+                  Descargar recibos
                 </Button>
               </>
             ) : (
@@ -449,6 +429,12 @@ export function LiquidacionPage() {
         {bloqueada && <Badge tone="warn">Datos congelados</Badge>}
       </p>
 
+      <RecibosDialog
+        natillera={n}
+        liq={liq}
+        open={recibosOpen}
+        onClose={() => setRecibosOpen(false)}
+      />
       <ListadoPdfDialog
         natillera={n}
         liq={liq}

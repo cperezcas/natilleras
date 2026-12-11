@@ -46,3 +46,12 @@ describe('recibo de caja PDF', () => {
     expect(() => crearReciboPDF(n, socio)).toThrow(/liquidada/)
   })
 })
+
+describe('filtro "aportaron"', () => {
+  it('excluye a las personas externas y a quien no aportó', async () => {
+    const { aportaron } = await import('./recibo')
+    expect(aportaron({ externo: true, totalAportado: 0 } as never)).toBe(false)
+    expect(aportaron({ externo: false, totalAportado: 0 } as never)).toBe(false)
+    expect(aportaron({ externo: false, totalAportado: 100 } as never)).toBe(true)
+  })
+})
