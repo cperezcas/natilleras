@@ -167,6 +167,12 @@ export function LiquidacionPage() {
         notify('Tu navegador no permite compartir archivos: se descargó el PDF para que lo envíes.')
       }
     })
+  const descargarCarpeta = () =>
+    ejecutar(
+      'carpeta',
+      async () => (await cargarPdf()).descargarRecibosZip(n),
+      'Se descargó un ZIP con un recibo por socio. Descomprímelo y tendrás la carpeta.',
+    )
   const descargarTodos = () =>
     ejecutar(
       'todos',
@@ -208,6 +214,14 @@ export function LiquidacionPage() {
                   onClick={descargarTodos}
                 >
                   Descargar todos (PDF)
+                </Button>
+                <Button
+                  variant="secondary"
+                  icon={<FileDown size={18} aria-hidden />}
+                  disabled={ocupado === 'carpeta'}
+                  onClick={descargarCarpeta}
+                >
+                  Descargar recibos en carpeta
                 </Button>
               </>
             ) : (

@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf'
 import { etiquetaPeriodo, formatFechaCorta, formatFechaLarga } from '@/domain/dates'
 import { formatNumero, formatPorcentaje } from '@/domain/money'
 import { valorEnLetrasCOP } from '@/domain/numberToWords'
+import { crearZip } from './zip'
 import type { LiquidacionSocio, Liquidacion, Natillera } from '@/domain/types'
 
 /**
@@ -484,6 +485,35 @@ export function crearRecibosPDF(natillera: Natillera): jsPDF {
   })
   pieDePagina(doc, natillera, liq.fecha)
   return doc
+}
+
+/**
+ * Un ZIP con un PDF por socio, dentro de una carpeta con el nombre de la natillera:
+ * al descomprimirlo quedan todos los recibos juntos en una carpeta.
+ */
+export function crearZipRecibos(natillera: Natillera): {
+  nombre: string
+  zip: Uint8Array<ArrayBuffer>
+} {
+  const liq = exigirLiquidada(natillera)
+  const carpeta = `Recibos_${natillera.nombre.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '')}`
+  const archivos = liq.socios.map((socio) => ({
+    nombre: `${carpeta}/${nombreArchivoRecibo(natillera, socio)}`,
+    datos: new Uint8Array(crearReciboPDF(natillera, socio).output('arraybuffer')),
+  }))
+  return { nombre: `${carpeta}.zip`, zip: crearZip(archivos) }
+}
+
+export function descargarRecibosZip(natillera: Natillera): void {
+  const { nombre, zip } = crearZipRecibos(natillera)
+  const url = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = nombre
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
 export const reciboComoBlob = (doc: jsPDF): Blob => doc.output('blob')
